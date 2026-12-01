@@ -132,6 +132,9 @@ _modules/*
 scratch/
 *.docx
 *.doc
+*.drawio
+*.png
+*.jpeg
 ~$*
 tests/_docs/
 public/uploads/arsip/*.pdf
