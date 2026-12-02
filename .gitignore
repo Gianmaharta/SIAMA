@@ -146,3 +146,5 @@ tests/_support/SiamaTestCase.php
 tests/unit/PriorityCalculationTest.php
 backups/
 
+# blog magang
+Blog_Mingguan_Magang_Medium_Minggu_2_sd_14.md
