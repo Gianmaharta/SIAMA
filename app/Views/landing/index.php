@@ -21,6 +21,7 @@
         $logoUrl = base_url('logo siama1.png');
     }
     $heroBgUrl   = file_exists(FCPATH . 'Images/TINOL.jpeg') ? base_url('Images/TINOL.jpeg') : (file_exists(FCPATH . 'Images/TINOL.jpg') ? base_url('Images/TINOL.jpg') : '');
+    $basePath    = rtrim((string) parse_url(base_url('/'), PHP_URL_PATH), '/');
     ?>
     <title><?= esc($siteName) ?> &ndash; <?= esc($siteTagline) ?> | <?= esc($instansi) ?></title>
     
@@ -489,7 +490,7 @@
             <!-- Form Pencarian Interaktif -->
             <div class="mx-auto" style="max-width: 760px;">
                 <div class="bg-white p-3.5 p-md-4 rounded-4 border shadow-sm mb-4">
-                    <form id="dedicatedSearchForm" onsubmit="executeDedicatedSearch(event)">
+                    <form id="dedicatedSearchForm" action="<?= esc($basePath . '/#cari-arsip') ?>" method="get" onsubmit="executeDedicatedSearch(event)">
                         <label for="dedicatedSearchInput" class="form-label fw-semibold text-dark small mb-2">
                             Kata Kunci atau Nomor Arsip
                         </label>
@@ -498,6 +499,7 @@
                             <input 
                                 type="text" 
                                 id="dedicatedSearchInput" 
+                                name="q"
                                 class="lp-search-input" 
                                 placeholder="Ketik nomor arsip, nomor BA, OPD, atau uraian naskah..." 
                                 value="<?= esc($searchKeyword ?? '') ?>"
@@ -523,7 +525,14 @@
                                 <span class="fw-bold text-dark small">Hasil Pencarian untuk: "<?= esc($searchKeyword) ?>"</span>
                                 <span class="badge bg-primary-subtle text-primary"><?= count($searchResults) ?> Arsip Ditemukan</span>
                             </div>
-                            <?php foreach ($searchResults as $item) : ?>
+                            <?php foreach ($searchResults as $idx => $item) : ?>
+                                <?php
+                                $itemAksesClass = !empty($item['is_terbuka']) ? 'lp-badge-public' : 'lp-badge-internal';
+                                $itemAksesIcon  = !empty($item['is_terbuka']) ? 'bi-unlock-fill' : 'bi-shield-lock-fill';
+                                $itemDashUrl    = (!empty($isLoggedIn) && !empty($item['id_arsip']))
+                                    ? ($basePath . '/arsip/detail/' . rawurlencode((string) $item['id_arsip']))
+                                    : ($basePath . '/login');
+                                ?>
                                 <div class="lp-archive-result-card">
                                     <!-- Baris 1: Identitas Arsip -->
                                     <div class="lp-card-identity-row">
@@ -538,6 +547,20 @@
                                     <h3 class="lp-card-archive-title">
                                         <?= esc($item['nama_arsip']) ?>
                                     </h3>
+
+                                    <!-- Baris 3: Badge Klasifikasi Akses & Status -->
+                                    <div class="lp-card-badge-row">
+                                        <span class="<?= $itemAksesClass ?>">
+                                            <i class="bi <?= $itemAksesIcon ?>"></i>
+                                            <?= esc($item['akses_publik'] ?? 'Internal Kedinasan') ?>
+                                        </span>
+                                        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                                            <i class="bi bi-patch-check-fill me-1"></i><?= esc($item['status_verifikasi'] ?? 'Selesai') ?>
+                                        </span>
+                                        <span class="badge rounded-pill bg-light text-secondary border">
+                                            <i class="bi bi-award me-1"></i><?= esc($item['status_autentikasi'] ?? 'Terdaftar di Sistem') ?>
+                                        </span>
+                                    </div>
 
                                     <!-- Baris 4: Informasi OPD -->
                                     <div class="lp-card-opd-row">
@@ -559,8 +582,11 @@
                                             <span class="lp-card-klasifikasi-label">Klasifikasi:</span>
                                             <span class="lp-card-klasifikasi-val"><?= esc($item['kode_klasifikasi']) ?></span>
                                         </div>
-                                        <div class="lp-card-action">
-                                            <a href="<?= !empty($isLoggedIn) ? base_url('/arsip') : base_url('/login') ?>" class="lp-btn-card-action">
+                                        <div class="lp-card-action d-flex align-items-center gap-2 flex-wrap">
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="openArchiveDetailModal(<?= (int) $idx ?>)">
+                                                <i class="bi bi-eye me-1"></i> Lihat Detail
+                                            </button>
+                                            <a href="<?= esc($itemDashUrl) ?>" class="lp-btn-card-action">
                                                 <span>Buka di Dashboard</span>
                                                 <i class="bi bi-arrow-right"></i>
                                             </a>
@@ -767,6 +793,104 @@
         </div>
     </footer>
 
+    <!-- Modal Detail Metadata Arsip Terverifikasi -->
+    <div class="modal fade" id="archiveDetailModal" tabindex="-1" aria-labelledby="archiveDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <div>
+                        <span class="badge bg-primary-subtle text-primary mb-1" id="detailModalNomorArsip">-</span>
+                        <h5 class="modal-title fw-bold text-dark" id="archiveDetailModalLabel">Detail Metadata Arsip</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body px-4 py-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span id="detailModalAksesBadge" class="lp-badge-internal">-</span>
+                        <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                            <i class="bi bi-patch-check-fill me-1"></i>Verifikasi: <span id="detailModalVerifikasi">-</span>
+                        </span>
+                        <span class="badge rounded-pill bg-light text-secondary border">
+                            <i class="bi bi-award me-1"></i>Autentikasi: <span id="detailModalAutentikasi">-</span>
+                        </span>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mb-3" id="detailModalNamaArsip">-</h6>
+
+                    <div class="row g-3 small">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Perangkat Daerah (OPD)</div>
+                                <div class="fw-semibold text-dark" id="detailModalOpd">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Bidang / Unit Kerja</div>
+                                <div class="fw-semibold text-dark" id="detailModalBidang">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Kode Klasifikasi</div>
+                                <div class="fw-semibold text-dark" id="detailModalKlasifikasi">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Kurun Waktu</div>
+                                <div class="fw-semibold text-dark" id="detailModalKurunWaktu">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Kondisi Fisik</div>
+                                <div class="fw-semibold text-dark" id="detailModalKondisi">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Tingkat Perkembangan</div>
+                                <div class="fw-semibold text-dark" id="detailModalTingkat">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Nomor Berita Acara</div>
+                                <div class="fw-semibold text-dark" id="detailModalNomorBa">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 h-100">
+                                <div class="text-secondary mb-1">Tanggal / Status BA</div>
+                                <div class="fw-semibold text-dark"><span id="detailModalTanggalBa">-</span> (<span id="detailModalStatusBa">-</span>)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border mt-3 mb-0 small d-flex align-items-start gap-2">
+                        <i class="bi bi-shield-lock text-primary mt-1"></i>
+                        <div>
+                            <strong class="text-dark d-block">Keamanan Dokumen Digital</strong>
+                            <span class="text-secondary">
+                                <?= !empty($isLoggedIn)
+                                    ? 'Anda sudah masuk ke sistem. Klik tombol di bawah untuk membuka detail lengkap dan pratinjau dokumen PDF di dashboard.'
+                                    : 'Untuk menjaga kerahasiaan dan keaslian berkas alih media, dokumen PDF bertanda air hanya dapat diakses setelah login melalui akun SIAMA yang berwenang.' ?>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
+                    <a href="<?= esc($basePath . '/login') ?>" id="detailModalDashboardLink" class="btn btn-primary rounded-3 px-4">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        <span id="detailModalDashboardLabel"><?= !empty($isLoggedIn) ? 'Buka File di Dashboard' : 'Masuk untuk Buka File' ?></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -782,12 +906,67 @@
             .replace(/'/g, '&#039;');
     }
 
-    function renderArchiveCard(item, isLoggedIn) {
+    const SIAMA_BASE_PATH = <?= json_encode($basePath, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    const SIAMA_IS_LOGGED_IN = <?= !empty($isLoggedIn) ? 'true' : 'false' ?>;
+    window.__cariArsipItems = <?= json_encode($searchResults ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+
+    function buildDashboardUrl(item) {
+        if (SIAMA_IS_LOGGED_IN && item && item.id_arsip) {
+            return `${SIAMA_BASE_PATH}/arsip/detail/${encodeURIComponent(item.id_arsip)}`;
+        }
+        return `${SIAMA_BASE_PATH}/login`;
+    }
+
+    function openArchiveDetailModal(index) {
+        const items = Array.isArray(window.__cariArsipItems) ? window.__cariArsipItems : [];
+        const item = items[index];
+        if (!item) return;
+
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value || '-';
+        };
+
+        setText('detailModalNomorArsip', item.nomor_arsip || '-');
+        setText('detailModalNamaArsip', item.nama_arsip || 'Tanpa Judul');
+        setText('detailModalOpd', item.nama_opd || '-');
+        setText('detailModalBidang', item.nama_bidang || '-');
+        setText('detailModalKlasifikasi', item.kode_klasifikasi || '-');
+        setText('detailModalKurunWaktu', item.kurun_waktu || '-');
+        setText('detailModalKondisi', item.kondisi || 'Baik');
+        setText('detailModalTingkat', item.tingkat_perkembangan || '-');
+        setText('detailModalVerifikasi', item.status_verifikasi || 'Selesai');
+        setText('detailModalAutentikasi', item.status_autentikasi || 'Terdaftar di Sistem');
+        setText('detailModalNomorBa', item.nomor_ba || '-');
+        setText('detailModalTanggalBa', item.tanggal_ba || '-');
+        setText('detailModalStatusBa', item.status_ba || '-');
+
+        const aksesBadge = document.getElementById('detailModalAksesBadge');
+        if (aksesBadge) {
+            const isTerbuka = Boolean(item.is_terbuka);
+            aksesBadge.className = isTerbuka ? 'lp-badge-public' : 'lp-badge-internal';
+            aksesBadge.innerHTML = `<i class="bi ${isTerbuka ? 'bi-unlock-fill' : 'bi-shield-lock-fill'}"></i> ${escapeHtml(item.akses_publik || 'Internal Kedinasan')}`;
+        }
+
+        const dashLink = document.getElementById('detailModalDashboardLink');
+        if (dashLink) {
+            dashLink.href = buildDashboardUrl(item);
+        }
+
+        const modalEl = document.getElementById('archiveDetailModal');
+        if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
+    function renderArchiveCard(item, isLoggedIn, index) {
         const hasBa = item.nomor_ba && item.nomor_ba !== '-';
         const baHtml = hasBa ? `<span class="lp-card-sep">|</span><span class="lp-card-no-ba">BA: ${escapeHtml(item.nomor_ba)}</span>` : '';
         const hasBidang = item.nama_bidang && item.nama_bidang !== '-';
         const bidangHtml = hasBidang ? `<span class="lp-card-dot">&bull;</span><span class="lp-card-bidang">${escapeHtml(item.nama_bidang)}</span>` : '';
-        const actionUrl = isLoggedIn ? '<?= base_url('/arsip') ?>' : '<?= base_url('/login') ?>';
+        const actionUrl = buildDashboardUrl(item);
+        const aksesClass = item.is_terbuka ? 'lp-badge-public' : 'lp-badge-internal';
+        const aksesIcon = item.is_terbuka ? 'bi-unlock-fill' : 'bi-shield-lock-fill';
 
         return `
             <div class="lp-archive-result-card">
@@ -801,6 +980,20 @@
                 <h3 class="lp-card-archive-title">
                     ${escapeHtml(item.nama_arsip)}
                 </h3>
+
+                <!-- Baris 3: Badge Klasifikasi Akses & Status -->
+                <div class="lp-card-badge-row">
+                    <span class="${aksesClass}">
+                        <i class="bi ${aksesIcon}"></i>
+                        ${escapeHtml(item.akses_publik || 'Internal Kedinasan')}
+                    </span>
+                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                        <i class="bi bi-patch-check-fill me-1"></i>${escapeHtml(item.status_verifikasi || 'Selesai')}
+                    </span>
+                    <span class="badge rounded-pill bg-light text-secondary border">
+                        <i class="bi bi-award me-1"></i>${escapeHtml(item.status_autentikasi || 'Terdaftar di Sistem')}
+                    </span>
+                </div>
 
                 <!-- Baris 4: Informasi OPD -->
                 <div class="lp-card-opd-row">
@@ -819,8 +1012,11 @@
                         <span class="lp-card-klasifikasi-label">Klasifikasi:</span>
                         <span class="lp-card-klasifikasi-val">${escapeHtml(item.kode_klasifikasi)}</span>
                     </div>
-                    <div class="lp-card-action">
-                        <a href="${actionUrl}" class="lp-btn-card-action">
+                    <div class="lp-card-action d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="openArchiveDetailModal(${Number(index)})">
+                            <i class="bi bi-eye me-1"></i> Lihat Detail
+                        </button>
+                        <a href="${escapeHtml(actionUrl)}" class="lp-btn-card-action">
                             <span>Buka di Dashboard</span>
                             <i class="bi bi-arrow-right"></i>
                         </a>
@@ -832,59 +1028,105 @@
 
     // Pencarian dari Dedicated Section #cari-arsip
     function executeDedicatedSearch(event) {
-        event.preventDefault();
+        if (event) event.preventDefault();
         const input = document.getElementById('dedicatedSearchInput');
         const spinner = document.getElementById('dedicatedLoadingSpinner');
+        const submitBtn = document.getElementById('btnDedicatedSearch');
         const resultsArea = document.getElementById('dedicatedResultsArea');
         const q = input ? input.value.trim() : '';
 
         if (!q || q.length < 2) {
-            alert('Silakan masukkan minimal 2 karakter untuk mencari arsip.');
+            if (resultsArea) {
+                resultsArea.innerHTML = `
+                    <div class="alert alert-warning rounded-4 border d-flex align-items-center gap-2 py-3 px-4 mb-0" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <div class="small">Silakan masukkan minimal <strong>2 karakter</strong> (nomor arsip, nama arsip, nomor BA, atau OPD) untuk melakukan pencarian.</div>
+                    </div>
+                `;
+            }
             if (input) input.focus();
             return;
         }
 
         if (spinner) spinner.classList.remove('d-none');
+        if (submitBtn) submitBtn.disabled = true;
 
-        fetch(`<?= base_url('/cari-arsip') ?>?q=${encodeURIComponent(q)}`, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        fetch(`${SIAMA_BASE_PATH}/cari-arsip?q=${encodeURIComponent(q)}`, {
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
         })
-        .then(response => response.json())
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            return response.json();
+        })
         .then(res => {
-            if (spinner) spinner.classList.add('d-none');
-            if (resultsArea) {
-                if (res.status === 'success' && res.data && res.data.length > 0) {
-                    let html = `
-                        <div class="d-flex align-items-center justify-content-between mb-3 px-1">
-                            <span class="fw-bold text-dark small">Hasil Pencarian untuk: "${res.keyword}"</span>
-                            <span class="badge bg-primary-subtle text-primary">${res.count} Arsip Ditemukan</span>
+            if (!resultsArea) return;
+
+            if (res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
+                window.__cariArsipItems = res.data;
+                let html = `
+                    <div class="d-flex align-items-center justify-content-between mb-3 px-1">
+                        <span class="fw-bold text-dark small">Hasil Pencarian untuk: "${escapeHtml(res.keyword || q)}"</span>
+                        <span class="badge bg-primary-subtle text-primary">${Number(res.count || res.data.length)} Arsip Ditemukan</span>
+                    </div>
+                `;
+                res.data.forEach((item, idx) => {
+                    html += renderArchiveCard(item, SIAMA_IS_LOGGED_IN, idx);
+                });
+                resultsArea.innerHTML = html;
+            } else if (res.status === 'error') {
+                window.__cariArsipItems = [];
+                resultsArea.innerHTML = `
+                    <div class="alert alert-warning rounded-4 border d-flex align-items-center gap-2 py-3 px-4 mb-0" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <div class="small">${escapeHtml(res.message || 'Kata kunci pencarian tidak valid.')}</div>
+                    </div>
+                `;
+            } else {
+                window.__cariArsipItems = [];
+                resultsArea.innerHTML = `
+                    <div class="text-center py-5 px-3 bg-white rounded-4 border">
+                        <div class="rounded-circle bg-light text-secondary d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; font-size: 24px;">
+                            <i class="bi bi-search"></i>
                         </div>
-                    `;
-                    res.data.forEach(item => {
-                        html += renderArchiveCard(item, <?= !empty($isLoggedIn) ? 'true' : 'false' ?>);
-                    });
-                    resultsArea.innerHTML = html;
-                } else {
-                    resultsArea.innerHTML = `
-                        <div class="text-center py-5 px-3 bg-white rounded-4 border">
-                            <div class="rounded-circle bg-light text-secondary d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; font-size: 24px;">
-                                <i class="bi bi-search"></i>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1">Arsip Tidak Ditemukan</h6>
-                            <p class="text-secondary small mb-3" style="max-width: 440px; margin: 0 auto;">
-                                Tidak ditemukan arsip yang cocok dengan kata kunci "<strong>${q}</strong>". Pastikan nomor arsip atau kata kunci yang dimasukkan sudah tepat.
-                            </p>
-                            <button type="button" class="btn btn-sm btn-outline-secondary px-3 py-1.5 rounded-3" onclick="document.getElementById('dedicatedSearchInput').focus();">
-                                Coba Kata Kunci Lain
-                            </button>
-                        </div>
-                    `;
-                }
+                        <h6 class="fw-bold text-dark mb-1">Arsip Tidak Ditemukan</h6>
+                        <p class="text-secondary small mb-3" style="max-width: 440px; margin: 0 auto;">
+                            Tidak ditemukan arsip terverifikasi yang cocok dengan kata kunci "<strong>${escapeHtml(q)}</strong>". Pastikan nomor arsip atau kata kunci yang dimasukkan sudah tepat.
+                        </p>
+                        <button type="button" class="btn btn-sm btn-outline-secondary px-3 py-1.5 rounded-3" onclick="document.getElementById('dedicatedSearchInput').focus();">
+                            Coba Kata Kunci Lain
+                        </button>
+                    </div>
+                `;
             }
         })
         .catch(err => {
-            if (spinner) spinner.classList.add('d-none');
             console.error('Dedicated search error:', err);
+            window.__cariArsipItems = [];
+            if (resultsArea) {
+                resultsArea.innerHTML = `
+                    <div class="text-center py-4 px-3 bg-white rounded-4 border border-danger-subtle">
+                        <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 52px; height: 52px; font-size: 22px;">
+                            <i class="bi bi-wifi-off"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">Gagal Memuat Hasil Pencarian</h6>
+                        <p class="text-secondary small mb-3" style="max-width: 440px; margin: 0 auto;">
+                            Terjadi kendala saat menghubungi server pencarian (${escapeHtml(err && err.message ? err.message : 'Koneksi gagal')}). Silakan coba kembali.
+                        </p>
+                        <button type="button" class="btn btn-sm btn-primary px-3 py-1.5 rounded-3" onclick="executeDedicatedSearch()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Coba Lagi
+                        </button>
+                    </div>
+                `;
+            }
+        })
+        .finally(() => {
+            if (spinner) spinner.classList.add('d-none');
+            if (submitBtn) submitBtn.disabled = false;
         });
     }
 

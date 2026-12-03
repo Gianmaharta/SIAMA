@@ -93,16 +93,47 @@ class LandingPageTest extends CIUnitTestCase
         $this->assertArrayHasKey('data', $json);
 
         if (!empty($json['data'])) {
-            $item = $json['data'][0];
-            $this->assertArrayHasKey('nomor_arsip', $item);
-            $this->assertArrayHasKey('nama_arsip', $item);
-            $this->assertArrayHasKey('nama_opd', $item);
-            $this->assertArrayHasKey('akses_publik', $item);
-            $this->assertArrayHasKey('is_terbuka', $item);
-            // Ensure sensitive fields like physical file paths are NOT exposed to public
-            $this->assertArrayNotHasKey('file_arsip', $item);
-            $this->assertArrayNotHasKey('file_path', $item);
-            $this->assertArrayNotHasKey('password', $item);
+            foreach ($json['data'] as $item) {
+                $this->assertArrayHasKey('nomor_arsip', $item);
+                $this->assertArrayHasKey('nama_arsip', $item);
+                $this->assertArrayHasKey('nama_opd', $item);
+                $this->assertArrayHasKey('tingkat_perkembangan', $item);
+                $this->assertArrayHasKey('status_verifikasi', $item);
+                $this->assertArrayHasKey('akses_publik', $item);
+                $this->assertArrayHasKey('is_terbuka', $item);
+                $this->assertSame('Selesai', $item['status_verifikasi']);
+                // Ensure sensitive fields like physical file paths are NOT exposed to public
+                $this->assertArrayNotHasKey('file_arsip', $item);
+                $this->assertArrayNotHasKey('file_path', $item);
+                $this->assertArrayNotHasKey('password', $item);
+            }
+        }
+    }
+
+    public function testLandingPageSearchUsesSameOriginEndpointAndSupportsSsr()
+    {
+        $resHome = $this->get('/');
+        $resHome->assertOK();
+        $body = $resHome->getBody();
+
+        // Search fetch endpoint must use same-origin path rather than hardcoded scheme
+        $this->assertStringContainsString('${SIAMA_BASE_PATH}/cari-arsip?q=', $body);
+        $this->assertStringNotContainsString('fetch(`http://', $body);
+        $this->assertStringNotContainsString('fetch(`https://', $body);
+        $this->assertStringContainsString('id="archiveDetailModal"', $body);
+        $this->assertStringContainsString('openArchiveDetailModal', $body);
+
+        $resSsr = $this->get('/?q=ARSIP');
+        $resSsr->assertOK();
+        $ssrBody = $resSsr->getBody();
+        $this->assertStringContainsString('value="ARSIP"', $ssrBody);
+
+        $apiRes = json_decode($this->get('/cari-arsip?q=ARSIP')->getJSON(), true);
+        if (!empty($apiRes['data'])) {
+            $this->assertStringContainsString('Hasil Pencarian untuk:', $ssrBody);
+            $this->assertStringContainsString('Lihat Detail', $ssrBody);
+            $this->assertStringContainsString('Buka di Dashboard', $ssrBody);
+            $this->assertStringContainsString($apiRes['data'][0]['nomor_arsip'], $ssrBody);
         }
     }
 }

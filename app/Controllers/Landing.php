@@ -134,6 +134,7 @@ class Landing extends BaseController
                 ->join('kode_klasifikasi', 'kode_klasifikasi.id_kode_klasifikasi = arsip.id_kode_klasifikasi', 'left')
                 ->join('berita_acara', 'berita_acara.id_berita_acara = arsip.id_berita_acara', 'left')
                 ->join('jra', 'jra.id_kode_klasifikasi = arsip.id_kode_klasifikasi', 'left')
+                ->where('arsip.status_verifikasi', 'Selesai')
                 ->groupStart()
                     ->like('arsip.nomor_arsip', $keyword)
                     ->orLike('arsip.nama_arsip', $keyword)
@@ -168,12 +169,14 @@ class Landing extends BaseController
                     'kode_klasifikasi'   => $row['kode_klasifikasi'] ? ($row['kode_klasifikasi'] . ' - ' . ($row['nama_klasifikasi'] ?? '')) : '-',
                     'nomor_ba'           => $row['nomor_ba'] ?: '-',
                     'tanggal_ba'         => $row['tanggal_ba'] ? date('d/m/Y', strtotime($row['tanggal_ba'])) : '-',
-                    'kurun_waktu'        => $row['kurun_waktu'] ?: '-',
-                    'kondisi'            => $row['kondisi'] ?: 'Baik',
-                    'status_autentikasi' => $row['status_autentikasi'] ?: 'Terdaftar di Sistem',
-                    'status_ba'          => $row['status_ba'] ?: 'Diproses',
-                    'akses_publik'       => $isTerbuka ? 'Informasi Terbuka' : 'Internal Kedinasan',
-                    'is_terbuka'         => $isTerbuka,
+                    'kurun_waktu'          => $row['kurun_waktu'] ?: '-',
+                    'tingkat_perkembangan' => $row['tingkat_perkembangan'] ?: '-',
+                    'kondisi'              => $row['kondisi'] ?: 'Baik',
+                    'status_verifikasi'    => $row['status_verifikasi'] ?: 'Selesai',
+                    'status_autentikasi'   => $row['status_autentikasi'] ?: 'Terdaftar di Sistem',
+                    'status_ba'            => $row['status_ba'] ?: 'Diproses',
+                    'akses_publik'         => $isTerbuka ? 'Informasi Terbuka' : 'Internal Kedinasan',
+                    'is_terbuka'           => $isTerbuka,
                 ];
             }
 
