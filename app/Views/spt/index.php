@@ -513,11 +513,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
-            // Pencarian SPT (berdasarkan nomor SPT atau perihal)
+            // Pencarian SPT (berdasarkan nomor SPT, perihal, atau tujuan Kabid/Bidang)
             if (query !== '') {
                 const nomor = String(item.nomor_spt || '').toLowerCase();
                 const perihal = String(item.perihal || '').toLowerCase();
-                return nomor.includes(query) || perihal.includes(query);
+                const kabid = String(item.nama_kabid_tujuan || '').toLowerCase();
+                const bidang = String(item.nama_bidang_tujuan || '').toLowerCase();
+                return nomor.includes(query) || perihal.includes(query) || kabid.includes(query) || bidang.includes(query);
             }
 
             return true;
@@ -726,6 +728,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 actionHtml += `</div>`;
 
+                let tujuanInfo = '';
+                if (row.nama_kabid_tujuan || row.nama_bidang_tujuan) {
+                    const tujuanLabel = [row.nama_bidang_tujuan, row.nama_kabid_tujuan].filter(Boolean).map(escapeHtml).join(' — ');
+                    tujuanInfo = `<div class="text-muted small mt-0.5" style="font-size: 11px;"><i class="bi bi-diagram-3 me-1"></i>Tujuan: ${tujuanLabel}</div>`;
+                }
+
                 tr.innerHTML = `
                     <td class="col-no">${rowNumber}</td>
                     <td class="col-nomor-spt">
@@ -740,6 +748,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span class="spt-perihal-text" title="${escapeHtml(row.perihal)}">
                             ${escapeHtml(row.perihal)}
                         </span>
+                        ${tujuanInfo}
                     </td>
                     <td class="col-periode">
                         <span class="spt-period-text">

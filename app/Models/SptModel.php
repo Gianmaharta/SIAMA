@@ -24,13 +24,15 @@ class SptModel extends BaseModel
         'id_spt',
         'nomor_spt', 
         'tanggal_spt', 
-        'id_opd', 
+        'id_opd',
+        'id_bidang',
         'perihal', 
         'tanggal_mulai', 
         'tanggal_selesai', 
         'status', 
         'status_penugasan',
         'id_pimpinan',
+        'id_kabid_tujuan',
         'file_spt',
         'created_by',
         'updated_by',
@@ -81,14 +83,35 @@ class SptModel extends BaseModel
     }
 
     // Mendapatkan daftar SPT berdasarkan OPD (Terbaru di urutan paling atas)
-    public function getSptByOpd($id_opd)
+    public function getSptByOpd($id_opd, ?string $id_bidang = null, ?string $id_kabid = null)
     {
-        return $this->select('spt.*, (SELECT COUNT(a.id_arsip) FROM arsip a WHERE a.id_spt = spt.id_spt) as jumlah_arsip')
-                    ->where('spt.id_opd', $id_opd)
-                    ->orderBy('COALESCE(spt.created_at, CONCAT(spt.tanggal_spt, " 00:00:00"))', 'DESC', false)
-                    ->orderBy('spt.tanggal_spt', 'DESC')
-                    ->orderBy('spt.id_spt', 'DESC')
-                    ->findAll();
+        $builder = $this->select('spt.*, bidang.nama_bidang as nama_bidang_tujuan, u_kabid_tujuan.nama as nama_kabid_tujuan, (SELECT COUNT(a.id_arsip) FROM arsip a WHERE a.id_spt = spt.id_spt) as jumlah_arsip')
+                        ->join('bidang', 'bidang.id_bidang = spt.id_bidang', 'left')
+                        ->join('users u_kabid_tujuan', 'u_kabid_tujuan.id_user = spt.id_kabid_tujuan', 'left')
+                        ->where('spt.id_opd', $id_opd);
+
+        if ($id_kabid !== null || $id_bidang !== null) {
+            $builder->groupStart();
+            if (!empty($id_kabid)) {
+                $builder->where('spt.id_kabid_tujuan', $id_kabid);
+            }
+            if (!empty($id_bidang)) {
+                $builder->orGroupStart()
+                        ->where('spt.id_kabid_tujuan', null)
+                        ->where('spt.id_bidang', $id_bidang)
+                        ->groupEnd();
+            }
+            $builder->orGroupStart()
+                    ->where('spt.id_kabid_tujuan', null)
+                    ->where('spt.id_bidang', null)
+                    ->groupEnd();
+            $builder->groupEnd();
+        }
+
+        return $builder->orderBy('COALESCE(spt.created_at, CONCAT(spt.tanggal_spt, " 00:00:00"))', 'DESC', false)
+                       ->orderBy('spt.tanggal_spt', 'DESC')
+                       ->orderBy('spt.id_spt', 'DESC')
+                       ->findAll();
     }
 
     // Mendapatkan daftar SPT penugasan Arsiparis (Tugas terbaru di urutan paling atas)
@@ -107,7 +130,9 @@ class SptModel extends BaseModel
     // Mendapatkan semua data SPT global dengan jumlah arsip (Urutan terbaru)
     public function getAllSptWithArsipCount()
     {
-        return $this->select('spt.*, (SELECT COUNT(a.id_arsip) FROM arsip a WHERE a.id_spt = spt.id_spt) as jumlah_arsip')
+        return $this->select('spt.*, bidang.nama_bidang as nama_bidang_tujuan, u_kabid_tujuan.nama as nama_kabid_tujuan, (SELECT COUNT(a.id_arsip) FROM arsip a WHERE a.id_spt = spt.id_spt) as jumlah_arsip')
+                    ->join('bidang', 'bidang.id_bidang = spt.id_bidang', 'left')
+                    ->join('users u_kabid_tujuan', 'u_kabid_tujuan.id_user = spt.id_kabid_tujuan', 'left')
                     ->orderBy('COALESCE(spt.created_at, CONCAT(spt.tanggal_spt, " 00:00:00"))', 'DESC', false)
                     ->orderBy('spt.tanggal_spt', 'DESC')
                     ->orderBy('spt.id_spt', 'DESC')

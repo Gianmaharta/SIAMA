@@ -116,6 +116,12 @@ class NotificationService
             $kabidQuery->where('u.id_opd', $spt['id_opd']);
         }
 
+        if (!empty($spt['id_kabid_tujuan'])) {
+            $kabidQuery->where('u.id_user', $spt['id_kabid_tujuan']);
+        } elseif (!empty($spt['id_bidang'])) {
+            $kabidQuery->where('u.id_bidang', $spt['id_bidang']);
+        }
+
         $kabids = $kabidQuery->select('u.id_user')->get()->getResultArray();
 
         $sentIds = [];

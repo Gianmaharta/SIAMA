@@ -689,11 +689,28 @@ class Dashboard extends BaseController
                     ->getResultArray();
 
                 // 6. Ringkasan Pekerjaan yang Membutuhkan Tindakan Kabid (Prioritas Aksi)
-                $sptBelumDitugaskan = $db->table('spt')
+                $sptKabidQuery = $db->table('spt')
                     ->where('id_opd', $idOpd)
                     ->where('status !=', 'Selesai')
-                    ->where('status_penugasan', 'belum_ditugaskan')
-                    ->countAllResults();
+                    ->where('status_penugasan', 'belum_ditugaskan');
+
+                $sptKabidQuery->groupStart();
+                if (!empty($userId)) {
+                    $sptKabidQuery->where('id_kabid_tujuan', $userId);
+                }
+                if (!empty($idBidang)) {
+                    $sptKabidQuery->orGroupStart()
+                        ->where('id_kabid_tujuan', null)
+                        ->where('id_bidang', $idBidang)
+                        ->groupEnd();
+                }
+                $sptKabidQuery->orGroupStart()
+                    ->where('id_kabid_tujuan', null)
+                    ->where('id_bidang', null)
+                    ->groupEnd();
+                $sptKabidQuery->groupEnd();
+
+                $sptBelumDitugaskan = $sptKabidQuery->countAllResults();
 
                 $arsipMenungguVerifikasi = (clone $buildScopedArsip())
                     ->whereIn('status_verifikasi', ['Menunggu', 'Belum_Diproses', 'Belum Diproses'])

@@ -138,6 +138,8 @@ $routes->group('spt', ['filter' => 'auth'], static function ($routes) {
     $routes->get('create', 'Spt::create', ['filter' => 'role:Pimpinan']);
     $routes->post('store', 'Spt::store', ['filter' => 'role:Pimpinan']);
     $routes->get('detail/(:segment)', 'Spt::detail/$1');
+    $routes->get('cetak/(:segment)', 'Spt::cetak/$1');
+    $routes->post('regenerate-pdf/(:segment)', 'Spt::regeneratePdf/$1', ['filter' => 'role:Pimpinan']);
     $routes->post('delete/(:segment)', 'Spt::delete/$1', ['filter' => 'role:Pimpinan']);
     
     // Penugasan Arsiparis HANYA oleh Kepala Bidang

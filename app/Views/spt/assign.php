@@ -83,6 +83,17 @@ Tugaskan Arsiparis - SIAMA
                             </span>
                         </td>
                     </tr>
+                    <?php if (!empty($bidang_tujuan) || !empty($kabid_tujuan)) : ?>
+                        <tr>
+                            <th>Bidang / Kabid Tujuan</th>
+                            <td>
+                                <?= esc($bidang_tujuan['nama_bidang'] ?? '-') ?>
+                                <?php if (!empty($kabid_tujuan['nama'])) : ?>
+                                    <div class="small text-secondary"><?= esc($kabid_tujuan['nama']) ?></div>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                     <tr>
                         <th>Status SPT</th>
                         <td>

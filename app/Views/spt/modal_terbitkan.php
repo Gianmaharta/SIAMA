@@ -32,6 +32,26 @@
                         >
                     </div>
 
+                    <!-- 1b. Kepala Bidang / Bidang Tujuan -->
+                    <div class="mb-3">
+                        <label for="id_kabid_tujuan" class="spt-modal-label">
+                            KEPALA BIDANG / BIDANG TUJUAN <span class="text-danger">*</span>
+                        </label>
+                        <select name="id_kabid_tujuan" id="id_kabid_tujuan" class="form-select spt-modal-input" required>
+                            <option value="">-- Pilih Kepala Bidang Tujuan --</option>
+                            <?php foreach (($kabid_list ?? []) as $kb) : ?>
+                                <option value="<?= esc($kb['id_user']) ?>">
+                                    <?= esc($kb['nama']) ?><?= !empty($kb['nama_bidang']) ? ' — ' . esc($kb['nama_bidang']) : '' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (empty($kabid_list ?? [])) : ?>
+                            <div class="form-text text-warning-emphasis small mt-1">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Belum ada akun Kepala Bidang aktif di OPD Anda. Hubungi Admin OPD untuk menambahkan akun Kepala Bidang terlebih dahulu.
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
                     <!-- 2. Tanggal Terbit SPT -->
                     <div class="mb-3">
                         <label for="tanggal_spt" class="spt-modal-label">
@@ -92,53 +112,79 @@
                         </div>
                     </div>
 
-                    <!-- 5. Upload Dokumen SPT (PDF) -->
+                    <!-- 5. Dokumen SPT (PDF): Otomatis atau Unggah Manual -->
                     <div class="mb-3">
-                        <label class="spt-modal-label">
-                            Unggah Dokumen SPT (PDF) <span class="text-danger">*</span>
+                        <label class="spt-modal-label d-block mb-2">
+                            DOKUMEN SPT (PDF) <span class="text-danger">*</span>
                         </label>
-                        
-                        <!-- Box Drag & Drop Upload -->
-                        <div class="spt-dropzone-box" id="sptDropzoneBox">
-                            <input 
-                                type="file" 
-                                name="file_spt" 
-                                id="file_spt" 
-                                class="d-none" 
-                                accept=".pdf,application/pdf" 
-                                required
-                            >
-                            
-                            <!-- State Awal / Belum Ada File -->
-                            <div class="spt-dropzone-empty" id="sptDropzoneEmpty">
-                                <div class="spt-dropzone-icon mb-2">
-                                    <i class="bi bi-cloud-arrow-up"></i>
-                                </div>
-                                <div class="spt-dropzone-text">
-                                    Klik atau seret file PDF ke sini
-                                </div>
-                                <div class="spt-dropzone-hint">
-                                    Format yang didukung hanya PDF. Maksimal 5MB.
+
+                        <div class="d-flex flex-column gap-2 mb-2">
+                            <div class="form-check p-2 px-3 rounded-3 border bg-light-subtle">
+                                <input class="form-check-input ms-0 me-2" type="radio" name="mode_dokumen" id="modeDokumenAuto" value="auto" checked>
+                                <label class="form-check-label fw-semibold text-dark" for="modeDokumenAuto" style="font-size: 13px; cursor: pointer;">
+                                    Generate PDF SPT Otomatis (Direkomendasikan)
+                                </label>
+                            </div>
+                            <div class="form-check p-2 px-3 rounded-3 border">
+                                <input class="form-check-input ms-0 me-2" type="radio" name="mode_dokumen" id="modeDokumenUpload" value="upload">
+                                <label class="form-check-label fw-semibold text-dark" for="modeDokumenUpload" style="font-size: 13px; cursor: pointer;">
+                                    Unggah Dokumen SPT (PDF)
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Info Banner Mode Otomatis -->
+                        <div id="sptAutoPdfNotice" class="p-3 rounded-3 border" style="background-color: #EFF6FF; border-color: #BFDBFE !important;">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-file-earmark-check-fill text-primary fs-5 flex-shrink-0 mt-0.5"></i>
+                                <div class="small text-dark" style="line-height: 1.45;">
+                                    <strong>PDF Resmi Dibuat Otomatis per OPD:</strong> SIAMA akan langsung membuatkan dokumen PDF Surat Perintah Tugas ber-kop OPD Anda sesuai <em>Nomor SPT</em>, <em>Tanggal</em>, <em>Perihal</em>, dan <em>Periode</em> yang Anda isi di atas.
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- State Ketika File Dipilih -->
-                            <div class="spt-dropzone-selected d-none" id="sptDropzoneSelected">
-                                <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-white border">
-                                    <div class="d-flex align-items-center gap-2 overflow-hidden text-start">
-                                        <i class="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
-                                        <div class="overflow-hidden">
-                                            <div class="fw-semibold text-dark text-truncate" id="sptSelectedFileName" style="font-size: 13px;">
-                                                nama_file.pdf
-                                            </div>
-                                            <div class="text-secondary small" id="sptSelectedFileSize" style="font-size: 11px;">
-                                                0 KB
+                        <!-- Box Drag & Drop Upload (Opsional / Mode Manual) -->
+                        <div id="sptUploadWrapper" class="d-none mt-2">
+                            <div class="spt-dropzone-box" id="sptDropzoneBox">
+                                <input 
+                                    type="file" 
+                                    name="file_spt" 
+                                    id="file_spt" 
+                                    class="d-none" 
+                                    accept=".pdf,application/pdf"
+                                >
+                                
+                                <!-- State Awal / Belum Ada File -->
+                                <div class="spt-dropzone-empty" id="sptDropzoneEmpty">
+                                    <div class="spt-dropzone-icon mb-2">
+                                        <i class="bi bi-cloud-arrow-up"></i>
+                                    </div>
+                                    <div class="spt-dropzone-text">
+                                        Klik atau seret file PDF ke sini
+                                    </div>
+                                    <div class="spt-dropzone-hint">
+                                        Format yang didukung hanya PDF. Maksimal 5MB.
+                                    </div>
+                                </div>
+
+                                <!-- State Ketika File Dipilih -->
+                                <div class="spt-dropzone-selected d-none" id="sptDropzoneSelected">
+                                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-white border">
+                                        <div class="d-flex align-items-center gap-2 overflow-hidden text-start">
+                                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-4 flex-shrink-0"></i>
+                                            <div class="overflow-hidden">
+                                                <div class="fw-semibold text-dark text-truncate" id="sptSelectedFileName" style="font-size: 13px;">
+                                                    nama_file.pdf
+                                                </div>
+                                                <div class="text-secondary small" id="sptSelectedFileSize" style="font-size: 11px;">
+                                                    0 KB
+                                                </div>
                                             </div>
                                         </div>
+                                        <button type="button" class="btn btn-sm text-danger border-0 p-1" id="btnRemoveSptFile" title="Hapus file">
+                                            <i class="bi bi-x-circle-fill fs-5"></i>
+                                        </button>
                                     </div>
-                                    <button type="button" class="btn btn-sm text-danger border-0 p-1" id="btnRemoveSptFile" title="Hapus file">
-                                        <i class="bi bi-x-circle-fill fs-5"></i>
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -169,7 +215,11 @@ document.addEventListener('DOMContentLoaded', function() {
         document.body.appendChild(modalEl);
     }
 
-    // Drag and Drop & File Upload Logic
+    // Drag and Drop, Mode Dokumen & File Upload Logic
+    const modeAutoRadio   = document.getElementById('modeDokumenAuto');
+    const modeUploadRadio = document.getElementById('modeDokumenUpload');
+    const autoPdfNotice   = document.getElementById('sptAutoPdfNotice');
+    const uploadWrapper   = document.getElementById('sptUploadWrapper');
     const dropzone = document.getElementById('sptDropzoneBox');
     const fileInput = document.getElementById('file_spt');
     const emptyState = document.getElementById('sptDropzoneEmpty');
@@ -177,6 +227,45 @@ document.addEventListener('DOMContentLoaded', function() {
     const fileNameEl = document.getElementById('sptSelectedFileName');
     const fileSizeEl = document.getElementById('sptSelectedFileSize');
     const removeBtn = document.getElementById('btnRemoveSptFile');
+    const tglMulaiInput   = document.getElementById('tanggal_mulai');
+    const tglSelesaiInput = document.getElementById('tanggal_selesai');
+
+    function syncDokumenModeUI() {
+        const isUpload = modeUploadRadio && modeUploadRadio.checked;
+        if (autoPdfNotice) {
+            autoPdfNotice.classList.toggle('d-none', isUpload);
+        }
+        if (uploadWrapper) {
+            uploadWrapper.classList.toggle('d-none', !isUpload);
+        }
+        if (fileInput) {
+            fileInput.required = Boolean(isUpload);
+            if (!isUpload) {
+                fileInput.value = '';
+                if (emptyState) emptyState.classList.remove('d-none');
+                if (selectedState) selectedState.classList.add('d-none');
+            }
+        }
+    }
+
+    if (modeAutoRadio) {
+        modeAutoRadio.addEventListener('change', syncDokumenModeUI);
+    }
+    if (modeUploadRadio) {
+        modeUploadRadio.addEventListener('change', syncDokumenModeUI);
+    }
+    syncDokumenModeUI();
+
+    if (tglMulaiInput && tglSelesaiInput) {
+        tglMulaiInput.addEventListener('change', function() {
+            if (this.value) {
+                tglSelesaiInput.min = this.value;
+                if (tglSelesaiInput.value && tglSelesaiInput.value < this.value) {
+                    tglSelesaiInput.value = this.value;
+                }
+            }
+        });
+    }
 
     if (dropzone && fileInput) {
         dropzone.addEventListener('click', function(e) {
@@ -278,6 +367,8 @@ document.addEventListener('DOMContentLoaded', function() {
     modalEl.addEventListener('hidden.bs.modal', function() {
         const form = document.getElementById('formTerbitkanSpt');
         if (form) form.reset();
+        if (modeAutoRadio) modeAutoRadio.checked = true;
+        syncDokumenModeUI();
         if (fileInput) fileInput.value = '';
         if (emptyState) emptyState.classList.remove('d-none');
         if (selectedState) selectedState.classList.add('d-none');

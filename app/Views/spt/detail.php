@@ -136,6 +136,19 @@ if (!empty($pelaksana_list)) {
                         <td><?= esc($opd['nama_opd'] ?? '-') ?></td>
                     </tr>
                     <tr>
+                        <th>Bidang / Kabid Tujuan</th>
+                        <td>
+                            <?php if (!empty($bidang_tujuan) || !empty($kabid_tujuan)) : ?>
+                                <?= esc($bidang_tujuan['nama_bidang'] ?? '-') ?>
+                                <?php if (!empty($kabid_tujuan['nama'])) : ?>
+                                    <span class="text-secondary">&mdash; <?= esc($kabid_tujuan['nama']) ?></span>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <span class="text-muted">-</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <tr>
                         <th>Diterbitkan Oleh</th>
                         <td><?= esc($pimpinan['nama'] ?? 'Pimpinan / Kepala Dinas') ?></td>
                     </tr>
@@ -177,20 +190,54 @@ if (!empty($pelaksana_list)) {
                 </div>
             </div>
 
-            <?php if (!empty($spt['file_spt'])) : ?>
-                <div class="pt-3 border-top d-flex align-items-center gap-2">
+            <?php
+            $hasFileSpt   = !empty($spt['file_spt']);
+            $isAutoPdfSpt = $hasFileSpt && str_starts_with(basename((string) $spt['file_spt']), 'spt_auto_');
+            $isPimpinanSameOpd = in_array($user_role ?? session()->get('nama_role'), ['Pimpinan', 'Kepala_Dinas', 'Kepala Dinas'], true)
+                && (($spt['id_opd'] ?? null) === session()->get('id_opd'));
+            ?>
+
+            <?php if ($hasFileSpt) : ?>
+                <div class="pt-3 border-top d-flex flex-wrap align-items-center gap-2">
+                    <?php if ($isAutoPdfSpt) : ?>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 rounded-pill me-1" style="font-size: 11px;">
+                            <i class="bi bi-magic me-1"></i>Dibuat Otomatis oleh Sistem
+                        </span>
+                    <?php endif; ?>
                     <button type="button" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2" data-bs-toggle="modal" data-bs-target="#modalPdfViewer">
                         <i class="bi bi-file-earmark-pdf-fill"></i> Lihat Dokumen SPT (PDF)
                     </button>
                     <a href="<?= base_url('uploads/spt/' . $spt['file_spt']) ?>" target="_blank" download class="btn btn-light border btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2 text-secondary">
                         <i class="bi bi-download"></i> Unduh PDF
                     </a>
+                    <a href="<?= base_url('/spt/cetak/' . $spt['id_spt']) ?>" target="_blank" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                        <i class="bi bi-printer"></i> Cetak Versi Sistem
+                    </a>
+                    <?php if ($isPimpinanSameOpd) : ?>
+                        <form action="<?= base_url('/spt/regenerate-pdf/' . $spt['id_spt']) ?>" method="POST" class="d-inline">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                                <i class="bi bi-arrow-repeat"></i> Perbarui PDF Otomatis
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             <?php else : ?>
-                <div class="pt-3 border-top">
+                <div class="pt-3 border-top d-flex flex-wrap align-items-center gap-2">
                     <span class="text-secondary small fst-italic">
                         <i class="bi bi-info-circle me-1"></i>Dokumen fisik SPT (PDF) belum dilampirkan.
                     </span>
+                    <a href="<?= base_url('/spt/cetak/' . $spt['id_spt']) ?>" target="_blank" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                        <i class="bi bi-printer"></i> Cetak Versi Sistem
+                    </a>
+                    <?php if ($isPimpinanSameOpd) : ?>
+                        <form action="<?= base_url('/spt/regenerate-pdf/' . $spt['id_spt']) ?>" method="POST" class="d-inline">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                                <i class="bi bi-arrow-repeat"></i> Perbarui PDF Otomatis
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
@@ -254,7 +301,7 @@ if (!empty($pelaksana_list)) {
                     <h6 class="fw-bold text-dark mb-1" style="font-size: 14px;">Belum Ada Arsiparis Ditugaskan</h6>
                     <p class="small text-secondary mb-3 px-3">Surat Perintah Tugas ini belum memiliki arsiparis pelaksana yang ditugaskan.</p>
                     
-                    <?php if (in_array($user_role ?? session()->get('nama_role'), ['Kepala_Bidang', 'Kepala Bidang', 'Kabid'])) : ?>
+                    <?php if ($can_kabid_assign ?? false) : ?>
                         <a href="<?= base_url('/spt/assign/' . $spt['id_spt']) ?>" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1 px-3 py-2 rounded-3">
                             <i class="bi bi-person-plus"></i> Tugaskan Arsiparis Sekarang
                         </a>

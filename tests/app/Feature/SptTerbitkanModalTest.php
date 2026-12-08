@@ -46,6 +46,7 @@ class SptTerbitkanModalTest extends CIUnitTestCase
         $result->assertSee('Terbitkan SPT');
         $result->assertSee('modalTerbitkanSpt');
         $result->assertSee('NOMOR SPT');
+        $result->assertSee('KEPALA BIDANG / BIDANG TUJUAN');
         $result->assertSee('TANGGAL TERBIT SPT');
         $result->assertSee('PERIHAL / KETERANGAN PENUGASAN');
         $result->assertSee('TANGGAL MULAI PELAKSANAAN');
