@@ -203,25 +203,27 @@ $isMenungguLanjutan  = ($statusAutenEdit === 'Menunggu Verifikasi Lanjutan');
                 </div>
 
                 <div class="col-12 col-md-4">
-                    <label for="status_verifikasi" class="arsip-form-label">
-                        Status Verifikasi <span class="text-danger">*</span>
-                    </label>
-                    <?php 
-                    $currentStatus = old('status_verifikasi', $arsip['status_verifikasi'] ?? 'Draft'); 
-                    $isArsiparis = ($user_role ?? session()->get('nama_role')) === 'Arsiparis';
-                    $isStatusLocked = in_array(strtolower($currentStatus), ['selesai', 'terverifikasi', 'disetujui']);
+                    <?php
+                    $currentStatus = $arsip['status_verifikasi'] ?? 'Draft';
+                    $isArsiparis   = ($user_role ?? session()->get('nama_role')) === 'Arsiparis';
                     ?>
-                    <?php if ($isArsiparis && $isStatusLocked) : ?>
-                        <!-- Status Terkunci (Read-Only) Bagi Arsiparis jika sudah diverifikasi oleh Pejabat -->
-                        <input type="text" class="form-control arsip-readonly-control" value="<?= esc($currentStatus) ?>" readonly>
-                        <input type="hidden" name="status_verifikasi" value="<?= esc($currentStatus) ?>">
+                    <label for="status_verifikasi" class="arsip-form-label">
+                        Status Verifikasi
+                        <?php if (!$isArsiparis) : ?>
+                            <span class="text-danger">*</span>
+                        <?php endif; ?>
+                    </label>
+                    <?php if ($isArsiparis) : ?>
+                        <!-- Status Verifikasi selalu terkunci (Read-Only) bagi Arsiparis -->
+                        <input type="text" id="status_verifikasi" class="form-control arsip-readonly-control" value="<?= esc($currentStatus) ?>" readonly>
                     <?php else : ?>
                         <select class="form-select" id="status_verifikasi" name="status_verifikasi">
                             <option value="Draft" <?= strtolower($currentStatus) === 'draft' ? 'selected' : '' ?>>Draft</option>
                             <option value="Menunggu" <?= strtolower($currentStatus) === 'menunggu' ? 'selected' : '' ?>>Menunggu</option>
                             <option value="Dalam Proses" <?= in_array(strtolower($currentStatus), ['dalam proses', 'dalam_proses', 'proses']) ? 'selected' : '' ?>>Dalam Proses</option>
                             <option value="Selesai" <?= in_array(strtolower($currentStatus), ['selesai', 'disetujui', 'terverifikasi']) ? 'selected' : '' ?>>Selesai</option>
-                            <option value="Ditolak" <?= in_array(strtolower($currentStatus), ['ditolak', 'revisi']) ? 'selected' : '' ?>>Ditolak / Revisi</option>
+                            <option value="Revisi" <?= strtolower($currentStatus) === 'revisi' ? 'selected' : '' ?>>Revisi</option>
+                            <option value="Ditolak" <?= strtolower($currentStatus) === 'ditolak' ? 'selected' : '' ?>>Ditolak</option>
                         </select>
                     <?php endif; ?>
                 </div>

@@ -251,14 +251,15 @@ class PenilaianRevisionWorkflowTest extends CIUnitTestCase
             'type'         => 'penilaian',
         ]);
 
-        // 2. Arsiparis opens edit page and sees revision banner & notes
+        // 2. Arsiparis opens edit page and sees revision banner & notes, and Status Verifikasi is read-only (no <select name="status_verifikasi">)
         $sessArsiparis = $this->sess($fx['id_arsiparis'], 'Arsiparis', $fx['id_opd'], $fx['id_bidang']);
         $resEdit = $this->withSession($sessArsiparis)->get('/arsip/edit/' . $fx['id_arsip']);
         $resEdit->assertOK();
         $resEdit->assertSee('Permintaan Revisi Metadata oleh Admin Pemkab');
         $resEdit->assertSee('Perbaiki kode klasifikasi dan judul arsip');
+        $this->assertStringNotContainsString('name="status_verifikasi"', $resEdit->getBody());
 
-        // 3. Arsiparis updates metadata WITHOUT re-uploading file
+        // 3. Arsiparis updates metadata WITHOUT re-uploading file (even if trying to forge status_verifikasi = Selesai)
         $resUpdate = $this->withSession($sessArsiparis)->post('/arsip/update/' . $fx['id_arsip'], [
             'nomor_arsip'         => 'ARS/REV/FIXED',
             'nama_arsip'          => 'Dokumen Uji Revisi (Diperbaiki)',
@@ -266,7 +267,7 @@ class PenilaianRevisionWorkflowTest extends CIUnitTestCase
             'id_bidang'           => $fx['id_bidang'],
             'kurun_waktu'         => '2026',
             'kondisi'             => 'Baik',
-            'status_verifikasi'   => 'Revisi',
+            'status_verifikasi'   => 'Selesai',
             'generate_watermark'  => '1',
         ]);
         $resUpdate->assertRedirectTo('/arsip');

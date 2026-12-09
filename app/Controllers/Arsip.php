@@ -764,8 +764,14 @@ class Arsip extends BaseController
         }
 
         // ----- Susun Data Update -----
-        $session = session();
-        $userId = $session->get('user_id');
+        $session  = session();
+        $userId   = $session->get('user_id');
+        $userRole = $session->get('nama_role');
+
+        // Arsiparis tidak diperbolehkan mengubah status_verifikasi secara manual
+        $statusVerifikasiBaru = ($userRole === 'Arsiparis')
+            ? ($arsip['status_verifikasi'] ?? 'Menunggu')
+            : ($this->request->getPost('status_verifikasi') ?: $arsip['status_verifikasi']);
 
         $data = [
             'id_spt'             => $this->request->getPost('id_spt')           ?: null,
@@ -777,7 +783,7 @@ class Arsip extends BaseController
             'jumlah'             => (int) ($this->request->getPost('jumlah') ?: 0),
             'kondisi'            => $this->request->getPost('kondisi') ?: 'Baik',
             'file_arsip'         => $fileDigitalName,
-            'status_verifikasi'  => $this->request->getPost('status_verifikasi') ?: $arsip['status_verifikasi'],
+            'status_verifikasi'  => $statusVerifikasiBaru,
             'tanggal_retensi_aktif_berakhir' => $tanggal_retensi_aktif_berakhir,
             'is_watermarked'     => $is_watermarked,
             'watermark_source'   => $watermark_source,
