@@ -27,11 +27,25 @@ class Swagger extends BaseController
                 ->setBody(json_encode(['error' => 'Gagal generate spesifikasi OpenAPI. Pastikan anotasi #[OA\Info] sudah ada.']));
         }
 
+        $spec = json_decode($openapi->toJson(), true);
+        if (is_array($spec)) {
+            $activeBase = rtrim(base_url(), '/');
+            $spec['servers'] = [
+                [
+                    'url'         => $activeBase !== '' ? $activeBase : '/',
+                    'description' => 'Server Aktif SIAMA (Same-Origin)',
+                ],
+            ];
+            $jsonBody = json_encode($spec, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        } else {
+            $jsonBody = $openapi->toJson();
+        }
+
         return $this->response
             ->setStatusCode(200)
             ->setContentType('application/json')
             ->setHeader('Access-Control-Allow-Origin', '*')
-            ->setBody($openapi->toJson());
+            ->setBody($jsonBody);
     }
 }
 
@@ -49,24 +63,26 @@ class AuthApiDocs
         path: '/login/process',
         operationId: 'loginProcess',
         summary: 'Proses login pengguna',
-        description: 'Memvalidasi username & password, lalu membuat session login.',
+        description: 'Memvalidasi email & password, lalu membuat session login. Kirim header Accept: application/json untuk memperoleh respons JSON.',
         tags: ['Auth'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
                 mediaType: 'application/x-www-form-urlencoded',
                 schema: new OA\Schema(
-                    required: ['username', 'password'],
+                    required: ['email', 'password'],
                     properties: [
-                        new OA\Property(property: 'username', type: 'string', example: 'john.doe'),
-                        new OA\Property(property: 'password', type: 'string', format: 'password', example: 'rahasia123'),
+                        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@buleleng.go.id'),
+                        new OA\Property(property: 'password', type: 'string', format: 'password', example: 'Admin123!'),
                     ]
                 )
             )
         ),
         responses: [
-            new OA\Response(response: 302, description: 'Login berhasil, redirect ke /dashboard'),
-            new OA\Response(response: 400, description: 'Input tidak valid atau password salah'),
+            new OA\Response(response: 200, description: 'Login berhasil (JSON jika Accept: application/json)'),
+            new OA\Response(response: 302, description: 'Login berhasil, redirect ke /dashboard (HTML)'),
+            new OA\Response(response: 400, description: 'Email atau password kosong (JSON)'),
+            new OA\Response(response: 401, description: 'Email tidak ditemukan atau password salah (JSON)'),
         ]
     )]
     public function loginProcess(): void {}
@@ -129,10 +145,12 @@ class UserApiDocs
                 schema: new OA\Schema(
                     required: ['nama', 'email', 'id_role'],
                     properties: [
-                        new OA\Property(property: 'nama', type: 'string'),
-                        new OA\Property(property: 'email', type: 'string'),
-                        new OA\Property(property: 'id_role', type: 'integer'),
-                        new OA\Property(property: 'id_opd', type: 'string'),
+                        new OA\Property(property: 'nama', type: 'string', example: 'Budi Santoso'),
+                        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'budi@buleleng.go.id'),
+                        new OA\Property(property: 'id_role', type: 'string', description: 'UUID role dari tabel roles'),
+                        new OA\Property(property: 'id_opd', type: 'string', description: 'UUID OPD (wajib untuk peran tingkat OPD)'),
+                        new OA\Property(property: 'id_bidang', type: 'string', description: 'UUID Bidang (untuk Kepala_Bidang / Arsiparis)'),
+                        new OA\Property(property: 'password_option', type: 'string', enum: ['default', 'random'], default: 'default'),
                     ]
                 )
             )
@@ -161,9 +179,31 @@ class ArsipApiDocs
     #[OA\Post(
         path: '/arsip/store',
         operationId: 'storeArsip',
-        summary: 'Upload Arsip Baru',
+        summary: 'Upload Arsip Baru (Arsiparis)',
         tags: ['Arsip'],
         security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'multipart/form-data',
+                schema: new OA\Schema(
+                    required: ['nomor_arsip', 'nama_arsip', 'id_kode_klasifikasi', 'id_bidang'],
+                    properties: [
+                        new OA\Property(property: 'nomor_arsip', type: 'string', example: 'ARS/001/2026'),
+                        new OA\Property(property: 'nama_arsip', type: 'string', example: 'Laporan Keuangan Tahun 2026'),
+                        new OA\Property(property: 'id_kode_klasifikasi', type: 'string'),
+                        new OA\Property(property: 'id_bidang', type: 'string'),
+                        new OA\Property(property: 'id_spt', type: 'string'),
+                        new OA\Property(property: 'kurun_waktu', type: 'string', example: '2026'),
+                        new OA\Property(property: 'jumlah', type: 'integer', example: 1),
+                        new OA\Property(property: 'kondisi', type: 'string', enum: ['Baik', 'Rusak Ringan', 'Rusak Berat']),
+                        new OA\Property(property: 'file_arsip', type: 'string', format: 'binary', description: 'PDF/JPG/JPEG/PNG/TIFF maks. 10 MB'),
+                        new OA\Property(property: 'generate_watermark', type: 'string', enum: ['1', '0'], default: '1'),
+                        new OA\Property(property: 'retensi_aktif', type: 'integer', example: 2),
+                    ]
+                )
+            )
+        ),
         responses: [
             new OA\Response(response: 302, description: 'Redirect setelah sukses upload'),
         ]

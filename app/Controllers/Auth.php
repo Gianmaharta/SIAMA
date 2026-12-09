@@ -36,6 +36,12 @@ class Auth extends BaseController
 
         // Validasi input sederhana
         if (empty($email) || empty($password)) {
+            if ($this->wantsJson()) {
+                return $this->response->setStatusCode(400)->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Email dan Password harus diisi.',
+                ]);
+            }
             return redirect()->back()->with('error', 'Email dan Password harus diisi.');
         }
 
@@ -46,6 +52,12 @@ class Auth extends BaseController
         if ($user) {
             // Cek apakah akun aktif
             if (isset($user['is_active']) && $user['is_active'] == 0) {
+                if ($this->wantsJson()) {
+                    return $this->response->setStatusCode(403)->setJSON([
+                        'status'  => 'error',
+                        'message' => 'Akun Anda tidak aktif.',
+                    ]);
+                }
                 return redirect()->back()->with('error', 'Akun Anda tidak aktif.');
             }
 
@@ -94,9 +106,21 @@ class Auth extends BaseController
                 if (isset($user['id_user'])) {
                     log_access($user['id_user'], 'failed_login');
                 }
+                if ($this->wantsJson()) {
+                    return $this->response->setStatusCode(401)->setJSON([
+                        'status'  => 'error',
+                        'message' => 'Password yang Anda masukkan salah.',
+                    ]);
+                }
                 return redirect()->back()->with('error', 'Password yang Anda masukkan salah.');
             }
         } else {
+            if ($this->wantsJson()) {
+                return $this->response->setStatusCode(401)->setJSON([
+                    'status'  => 'error',
+                    'message' => 'Email tidak ditemukan.',
+                ]);
+            }
             return redirect()->back()->with('error', 'Email tidak ditemukan.');
         }
     }

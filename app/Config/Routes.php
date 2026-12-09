@@ -72,14 +72,14 @@ $routes->group('bidang', ['filter' => ['auth', 'role:Super_Admin,Admin_Pemkab,Ad
     $routes->match(['get', 'post'], 'delete/(:segment)', 'Bidang::delete/$1');
 });
 
-// --- Modul Master Kode Klasifikasi ---
+// --- Modul Master Kode Klasifikasi (dikelola melalui JraController) ---
 $routes->group('kode-klasifikasi', ['filter' => 'auth'], static function ($routes) {
-    $routes->get('/', 'KodeKlasifikasi::index');
-    $routes->get('create', 'KodeKlasifikasi::create', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
-    $routes->post('store', 'KodeKlasifikasi::store', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
-    $routes->get('edit/(:segment)', 'KodeKlasifikasi::edit/$1', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
-    $routes->post('update/(:segment)', 'KodeKlasifikasi::update/$1', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
-    $routes->get('delete/(:segment)', 'KodeKlasifikasi::delete/$1', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
+    $routes->get('/', 'Jra::index');
+    $routes->get('create', 'Jra::create', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
+    $routes->post('store', 'Jra::store', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
+    $routes->get('edit/(:segment)', 'Jra::edit/$1', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
+    $routes->post('update/(:segment)', 'Jra::update/$1', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
+    $routes->get('delete/(:segment)', 'Jra::delete/$1', ['filter' => 'role:Super_Admin,Admin_Pemkab']);
 });
 
 // --- Modul Master JRA ---

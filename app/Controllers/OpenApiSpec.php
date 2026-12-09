@@ -18,8 +18,8 @@ use OpenApi\Attributes as OA;
     )
 )]
 #[OA\Server(
-    url: 'http://siama.test',
-    description: 'Server Development Lokal'
+    url: '/',
+    description: 'Server Aktif SIAMA (Same-Origin)'
 )]
 #[OA\SecurityScheme(
     securityScheme: 'sessionAuth',

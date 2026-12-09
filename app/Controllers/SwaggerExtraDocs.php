@@ -25,6 +25,33 @@ class SwaggerExtraDocs
     public function landingIndex(): void {}
 
     #[OA\Get(
+        path: '/cari-arsip',
+        operationId: 'landingSearchGet',
+        summary: 'Pencarian Arsip Publik (GET)',
+        tags: ['Landing & Settings'],
+        parameters: [new OA\Parameter(name: 'q', in: 'query', schema: new OA\Schema(type: 'string', example: 'Laporan'))],
+        responses: [new OA\Response(response: 200, description: 'Hasil pencarian arsip publik terverifikasi')]
+    )]
+    public function landingSearchGet(): void {}
+
+    #[OA\Post(
+        path: '/cari-arsip',
+        operationId: 'landingSearchPost',
+        summary: 'Pencarian Arsip Publik (POST)',
+        tags: ['Landing & Settings'],
+        requestBody: new OA\RequestBody(
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    properties: [new OA\Property(property: 'q', type: 'string', example: 'Laporan')]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 200, description: 'Hasil pencarian arsip publik terverifikasi')]
+    )]
+    public function landingSearchPost(): void {}
+
+    #[OA\Get(
         path: '/settings',
         operationId: 'settingsIndex',
         summary: 'Halaman Pengaturan Website (Khusus Super_Admin)',
@@ -47,16 +74,24 @@ class SwaggerExtraDocs
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
-                mediaType: 'application/x-www-form-urlencoded',
+                mediaType: 'multipart/form-data',
                 schema: new OA\Schema(
                     properties: [
-                        new OA\Property(property: 'site_name', type: 'string', example: 'SIAMA Kabupaten Buleleng'),
-                        new OA\Property(property: 'site_tagline', type: 'string'),
-                        new OA\Property(property: 'default_password', type: 'string', example: 'Admin123!'),
+                        new OA\Property(property: 'site_name', type: 'string', example: 'SIAMA'),
+                        new OA\Property(property: 'site_tagline', type: 'string', example: 'Sistem Informasi Alih Media Arsip'),
+                        new OA\Property(property: 'instansi_name', type: 'string', example: 'Pemerintah Kabupaten Buleleng'),
+                        new OA\Property(property: 'site_description', type: 'string'),
+                        new OA\Property(property: 'contact_address', type: 'string'),
+                        new OA\Property(property: 'contact_phone', type: 'string'),
+                        new OA\Property(property: 'contact_email', type: 'string', format: 'email'),
+                        new OA\Property(property: 'social_instagram', type: 'string'),
+                        new OA\Property(property: 'social_facebook', type: 'string'),
+                        new OA\Property(property: 'social_youtube', type: 'string'),
+                        new OA\Property(property: 'social_website', type: 'string'),
+                        new OA\Property(property: 'login_mode', type: 'string', enum: ['both', 'email', 'username']),
                         new OA\Property(property: 'password_mode', type: 'string', enum: ['default', 'random']),
-                        new OA\Property(property: 'footer_address', type: 'string'),
-                        new OA\Property(property: 'footer_phone', type: 'string'),
-                        new OA\Property(property: 'footer_email', type: 'string'),
+                        new OA\Property(property: 'default_password', type: 'string', example: 'Admin123!'),
+                        new OA\Property(property: 'site_logo_file', type: 'string', format: 'binary'),
                     ]
                 )
             )
@@ -200,6 +235,23 @@ class SwaggerExtraDocs
         tags: ['Users'],
         security: [['sessionAuth' => []]],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nama', 'email', 'id_role'],
+                    properties: [
+                        new OA\Property(property: 'nama', type: 'string'),
+                        new OA\Property(property: 'email', type: 'string', format: 'email'),
+                        new OA\Property(property: 'id_role', type: 'string'),
+                        new OA\Property(property: 'id_opd', type: 'string'),
+                        new OA\Property(property: 'id_bidang', type: 'string'),
+                        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1]),
+                    ]
+                )
+            )
+        ),
         responses: [new OA\Response(response: 302, description: 'Redirect ke /users setelah sukses')]
     )]
     public function usersUpdate(): void {}
@@ -306,13 +358,56 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/opd/create', summary: 'Form Tambah OPD', tags: ['Master OPD'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 200, description: 'Halaman tambah OPD')])]
     public function opdCreate(): void {}
 
-    #[OA\Post(path: '/opd/store', summary: 'Simpan OPD Baru', tags: ['Master OPD'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/opd/store',
+        summary: 'Simpan OPD Baru',
+        tags: ['Master OPD'],
+        security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nama_opd'],
+                    properties: [
+                        new OA\Property(property: 'nama_opd', type: 'string', example: 'Dinas Kominfosanti'),
+                        new OA\Property(property: 'kode_opd', type: 'string', example: 'OPD-001'),
+                        new OA\Property(property: 'kuota_storage_mb', type: 'integer', example: 1000),
+                        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], default: 1),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function opdStore(): void {}
 
     #[OA\Get(path: '/opd/edit/{id}', summary: 'Form Edit OPD', tags: ['Master OPD'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit OPD')])]
     public function opdEdit(): void {}
 
-    #[OA\Post(path: '/opd/update/{id}', summary: 'Perbarui Data OPD', tags: ['Master OPD'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/opd/update/{id}',
+        summary: 'Perbarui Data OPD',
+        tags: ['Master OPD'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nama_opd'],
+                    properties: [
+                        new OA\Property(property: 'nama_opd', type: 'string'),
+                        new OA\Property(property: 'kode_opd', type: 'string'),
+                        new OA\Property(property: 'kuota_storage_mb', type: 'integer'),
+                        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1]),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function opdUpdate(): void {}
 
     #[OA\Post(path: '/opd/delete/{id}', summary: 'Hapus OPD', tags: ['Master OPD'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
@@ -366,13 +461,52 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/bidang/create', summary: 'Form Tambah Bidang', tags: ['Master Bidang'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 200, description: 'Halaman tambah Bidang')])]
     public function bidangCreate(): void {}
 
-    #[OA\Post(path: '/bidang/store', summary: 'Simpan Bidang Baru', tags: ['Master Bidang'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/bidang/store',
+        summary: 'Simpan Bidang Baru',
+        tags: ['Master Bidang'],
+        security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nama_bidang'],
+                    properties: [
+                        new OA\Property(property: 'nama_bidang', type: 'string', example: 'Bidang Persandian'),
+                        new OA\Property(property: 'id_opd', type: 'string', description: 'UUID OPD (wajib untuk Admin_Pemkab/Super_Admin)'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function bidangStore(): void {}
 
     #[OA\Get(path: '/bidang/edit/{id}', summary: 'Form Edit Bidang', tags: ['Master Bidang'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit Bidang')])]
     public function bidangEdit(): void {}
 
-    #[OA\Post(path: '/bidang/update/{id}', summary: 'Perbarui Data Bidang', tags: ['Master Bidang'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/bidang/update/{id}',
+        summary: 'Perbarui Data Bidang',
+        tags: ['Master Bidang'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nama_bidang'],
+                    properties: [
+                        new OA\Property(property: 'nama_bidang', type: 'string'),
+                        new OA\Property(property: 'id_opd', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function bidangUpdate(): void {}
 
     #[OA\Post(path: '/bidang/delete/{id}', summary: 'Hapus Bidang', tags: ['Master Bidang'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
@@ -384,13 +518,70 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/kode-klasifikasi/create', summary: 'Form Tambah Kode Klasifikasi', tags: ['Kode Klasifikasi'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 200, description: 'Halaman tambah kode klasifikasi')])]
     public function kodeCreate(): void {}
 
-    #[OA\Post(path: '/kode-klasifikasi/store', summary: 'Simpan Kode Klasifikasi', tags: ['Kode Klasifikasi'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/kode-klasifikasi/store',
+        summary: 'Simpan Kode Klasifikasi',
+        tags: ['Kode Klasifikasi'],
+        security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['kode', 'nama_klasifikasi', 'retensi_aktif', 'retensi_inaktif', 'keterangan_retensi'],
+                    properties: [
+                        new OA\Property(property: 'kode', type: 'string', example: '400.1'),
+                        new OA\Property(property: 'nama_klasifikasi', type: 'string'),
+                        new OA\Property(property: 'deskripsi', type: 'string'),
+                        new OA\Property(property: 'retensi_aktif', type: 'integer', example: 2),
+                        new OA\Property(property: 'retensi_inaktif', type: 'integer', example: 3),
+                        new OA\Property(property: 'keterangan_retensi', type: 'string', enum: ['Musnah', 'Permanen']),
+                        new OA\Property(property: 'klasifikasi_keamanan', type: 'string'),
+                        new OA\Property(property: 'hak_akses', type: 'string'),
+                        new OA\Property(property: 'akses_publik', type: 'string'),
+                        new OA\Property(property: 'dasar_pertimbangan', type: 'string'),
+                        new OA\Property(property: 'unit_pengolah', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function kodeStore(): void {}
 
     #[OA\Get(path: '/kode-klasifikasi/edit/{id}', summary: 'Form Edit Kode Klasifikasi', tags: ['Kode Klasifikasi'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit kode klasifikasi')])]
     public function kodeEdit(): void {}
 
-    #[OA\Post(path: '/kode-klasifikasi/update/{id}', summary: 'Perbarui Kode Klasifikasi', tags: ['Kode Klasifikasi'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/kode-klasifikasi/update/{id}',
+        summary: 'Perbarui Kode Klasifikasi',
+        tags: ['Kode Klasifikasi'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['kode', 'nama_klasifikasi', 'retensi_aktif', 'retensi_inaktif', 'keterangan_retensi'],
+                    properties: [
+                        new OA\Property(property: 'kode', type: 'string'),
+                        new OA\Property(property: 'nama_klasifikasi', type: 'string'),
+                        new OA\Property(property: 'deskripsi', type: 'string'),
+                        new OA\Property(property: 'retensi_aktif', type: 'integer'),
+                        new OA\Property(property: 'retensi_inaktif', type: 'integer'),
+                        new OA\Property(property: 'keterangan_retensi', type: 'string', enum: ['Musnah', 'Permanen']),
+                        new OA\Property(property: 'klasifikasi_keamanan', type: 'string'),
+                        new OA\Property(property: 'hak_akses', type: 'string'),
+                        new OA\Property(property: 'akses_publik', type: 'string'),
+                        new OA\Property(property: 'dasar_pertimbangan', type: 'string'),
+                        new OA\Property(property: 'unit_pengolah', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function kodeUpdate(): void {}
 
     #[OA\Get(path: '/kode-klasifikasi/delete/{id}', summary: 'Hapus Kode Klasifikasi', tags: ['Kode Klasifikasi'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
@@ -421,13 +612,70 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/jra/create', summary: 'Form Tambah JRA', tags: ['Master JRA'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 200, description: 'Halaman tambah JRA')])]
     public function jraCreate(): void {}
 
-    #[OA\Post(path: '/jra/store', summary: 'Simpan JRA Baru', tags: ['Master JRA'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/jra/store',
+        summary: 'Simpan JRA Baru',
+        tags: ['Master JRA'],
+        security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['kode', 'nama_klasifikasi', 'retensi_aktif', 'retensi_inaktif', 'keterangan_retensi'],
+                    properties: [
+                        new OA\Property(property: 'kode', type: 'string', example: '400.2'),
+                        new OA\Property(property: 'nama_klasifikasi', type: 'string'),
+                        new OA\Property(property: 'deskripsi', type: 'string'),
+                        new OA\Property(property: 'retensi_aktif', type: 'integer', example: 2),
+                        new OA\Property(property: 'retensi_inaktif', type: 'integer', example: 3),
+                        new OA\Property(property: 'keterangan_retensi', type: 'string', enum: ['Musnah', 'Permanen']),
+                        new OA\Property(property: 'klasifikasi_keamanan', type: 'string'),
+                        new OA\Property(property: 'hak_akses', type: 'string'),
+                        new OA\Property(property: 'akses_publik', type: 'string'),
+                        new OA\Property(property: 'dasar_pertimbangan', type: 'string'),
+                        new OA\Property(property: 'unit_pengolah', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function jraStore(): void {}
 
     #[OA\Get(path: '/jra/edit/{id}', summary: 'Form Edit JRA', tags: ['Master JRA'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit JRA')])]
     public function jraEdit(): void {}
 
-    #[OA\Post(path: '/jra/update/{id}', summary: 'Perbarui Data JRA', tags: ['Master JRA'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/jra/update/{id}',
+        summary: 'Perbarui Data JRA',
+        tags: ['Master JRA'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['kode', 'nama_klasifikasi', 'retensi_aktif', 'retensi_inaktif', 'keterangan_retensi'],
+                    properties: [
+                        new OA\Property(property: 'kode', type: 'string'),
+                        new OA\Property(property: 'nama_klasifikasi', type: 'string'),
+                        new OA\Property(property: 'deskripsi', type: 'string'),
+                        new OA\Property(property: 'retensi_aktif', type: 'integer'),
+                        new OA\Property(property: 'retensi_inaktif', type: 'integer'),
+                        new OA\Property(property: 'keterangan_retensi', type: 'string', enum: ['Musnah', 'Permanen']),
+                        new OA\Property(property: 'klasifikasi_keamanan', type: 'string'),
+                        new OA\Property(property: 'hak_akses', type: 'string'),
+                        new OA\Property(property: 'akses_publik', type: 'string'),
+                        new OA\Property(property: 'dasar_pertimbangan', type: 'string'),
+                        new OA\Property(property: 'unit_pengolah', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function jraUpdate(): void {}
 
     #[OA\Post(path: '/jra/delete/{id}', summary: 'Hapus Data JRA', tags: ['Master JRA'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
@@ -470,10 +718,22 @@ class SwaggerExtraDocs
 
     #[OA\Post(
         path: '/notification/action/{id}',
-        summary: 'Aksi Notifikasi (Tandai Dibaca/Musnahkan)',
+        summary: 'Aksi Retensi Notifikasi (Musnahkan / Inaktif / Permanen / Perpanjang)',
         tags: ['Notifikasi'],
         security: [['sessionAuth' => []]],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['action'],
+                    properties: [
+                        new OA\Property(property: 'action', type: 'string', enum: ['musnahkan', 'inaktif', 'permanen', 'perpanjang']),
+                    ]
+                )
+            )
+        ),
         responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
     )]
     public function notifAction(): void {}
@@ -485,7 +745,28 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/berita-acara/create', summary: 'Form Tambah Berita Acara (Arsiparis)', tags: ['Berita Acara'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 200, description: 'Halaman tambah Berita Acara')])]
     public function baCreate(): void {}
 
-    #[OA\Post(path: '/berita-acara/store', summary: 'Simpan Berita Acara Baru (Arsiparis)', tags: ['Berita Acara'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/berita-acara/store',
+        summary: 'Simpan Berita Acara Baru (Arsiparis)',
+        tags: ['Berita Acara'],
+        security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nomor_ba', 'tanggal_ba', 'arsip_ids'],
+                    properties: [
+                        new OA\Property(property: 'nomor_ba', type: 'string', example: 'BA/001/2026'),
+                        new OA\Property(property: 'tanggal_ba', type: 'string', format: 'date', example: '2026-12-09'),
+                        new OA\Property(property: 'id_spt', type: 'string'),
+                        new OA\Property(property: 'arsip_ids[]', type: 'array', items: new OA\Items(type: 'string')),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function baStore(): void {}
 
     #[OA\Get(path: '/berita-acara/detail/{id}', summary: 'Detail Berita Acara', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman detail Berita Acara')])]
@@ -494,16 +775,74 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/berita-acara/edit/{id}', summary: 'Form Edit Berita Acara (Arsiparis)', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit Berita Acara')])]
     public function baEdit(): void {}
 
-    #[OA\Post(path: '/berita-acara/update/{id}', summary: 'Perbarui Berita Acara (Arsiparis)', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/berita-acara/update/{id}',
+        summary: 'Perbarui Berita Acara (Arsiparis)',
+        tags: ['Berita Acara'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['nomor_ba', 'tanggal_ba'],
+                    properties: [
+                        new OA\Property(property: 'nomor_ba', type: 'string'),
+                        new OA\Property(property: 'tanggal_ba', type: 'string', format: 'date'),
+                        new OA\Property(property: 'id_spt', type: 'string'),
+                        new OA\Property(property: 'arsip_ids[]', type: 'array', items: new OA\Items(type: 'string')),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function baUpdate(): void {}
 
     #[OA\Get(path: '/berita-acara/delete/{id}', summary: 'Hapus Berita Acara (Arsiparis)', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
     public function baDelete(): void {}
 
-    #[OA\Post(path: '/berita-acara/verifikasi-kabid/{id}', summary: 'Verifikasi Berita Acara oleh Kepala Bidang', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah verifikasi')])]
+    #[OA\Post(
+        path: '/berita-acara/verifikasi-kabid/{id}',
+        summary: 'Verifikasi Berita Acara oleh Kepala Bidang',
+        tags: ['Berita Acara'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    properties: [
+                        new OA\Property(property: 'keputusan', type: 'string', enum: ['Approve', 'Reject'], default: 'Approve'),
+                        new OA\Property(property: 'catatan_revisi', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah verifikasi')]
+    )]
     public function baVerifikasiKabid(): void {}
 
-    #[OA\Post(path: '/berita-acara/ttd-pimpinan/{id}', summary: 'Pengesahan/TTD Berita Acara oleh Pimpinan', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah disahkan')])]
+    #[OA\Post(
+        path: '/berita-acara/ttd-pimpinan/{id}',
+        summary: 'Pengesahan/TTD Berita Acara oleh Pimpinan',
+        tags: ['Berita Acara'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    properties: [
+                        new OA\Property(property: 'keputusan', type: 'string', enum: ['Approve', 'Reject'], default: 'Approve'),
+                        new OA\Property(property: 'catatan_revisi', type: 'string'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah disahkan')]
+    )]
     public function baTtdPimpinan(): void {}
 
     #[OA\Get(path: '/berita-acara/cetak/{id}', summary: 'Cetak PDF Berita Acara', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Dokumen PDF Berita Acara')])]
@@ -528,6 +867,20 @@ class SwaggerExtraDocs
         tags: ['Penilaian Arsip'],
         security: [['sessionAuth' => []]],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['skor_prioritas', 'status_autentikasi'],
+                    properties: [
+                        new OA\Property(property: 'skor_prioritas', type: 'integer', minimum: 0, maximum: 100, example: 85),
+                        new OA\Property(property: 'status_autentikasi', type: 'string', enum: ['Lolos Evaluasi', 'Revisi Metadata', 'Ditolak', 'Menunggu Verifikasi Lanjutan']),
+                        new OA\Property(property: 'catatan_penilaian', type: 'string'),
+                    ]
+                )
+            )
+        ),
         responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses menyimpan')]
     )]
     public function penStore(): void {}
@@ -545,11 +898,42 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/spt/create', summary: 'Form Tambah SPT (Pimpinan)', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 200, description: 'Halaman tambah SPT')])]
     public function sptCreate(): void {}
 
-    #[OA\Post(path: '/spt/store', summary: 'Upload SPT Baru', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/spt/store',
+        summary: 'Terbitkan SPT Baru (PDF Otomatis per OPD atau Unggah Manual)',
+        tags: ['Surat Perintah Tugas (SPT)'],
+        security: [['sessionAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'multipart/form-data',
+                schema: new OA\Schema(
+                    required: ['nomor_spt', 'id_kabid_tujuan', 'tanggal_spt', 'perihal', 'tanggal_mulai', 'tanggal_selesai'],
+                    properties: [
+                        new OA\Property(property: 'nomor_spt', type: 'string', example: '800/SPT-AM/001/2026'),
+                        new OA\Property(property: 'id_kabid_tujuan', type: 'string', description: 'UUID Kepala Bidang tujuan pada OPD yang sama'),
+                        new OA\Property(property: 'tanggal_spt', type: 'string', format: 'date', example: '2026-12-09'),
+                        new OA\Property(property: 'perihal', type: 'string', example: 'Pelaksanaan Alih Media Arsip Tahun 2026'),
+                        new OA\Property(property: 'tanggal_mulai', type: 'string', format: 'date', example: '2026-12-10'),
+                        new OA\Property(property: 'tanggal_selesai', type: 'string', format: 'date', example: '2026-12-20'),
+                        new OA\Property(property: 'mode_dokumen', type: 'string', enum: ['auto', 'upload'], default: 'auto'),
+                        new OA\Property(property: 'file_spt', type: 'string', format: 'binary', description: 'Opsional (wajib hanya jika mode_dokumen = upload)'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function sptStore(): void {}
 
     #[OA\Get(path: '/spt/detail/{id}', summary: 'Detail SPT', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman detail SPT')])]
     public function sptDetail(): void {}
+
+    #[OA\Get(path: '/spt/cetak/{id}', operationId: 'sptCetak', summary: 'Cetak / Stream PDF SPT Resmi Versi Sistem', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Stream PDF SPT resmi')])]
+    public function sptCetak(): void {}
+
+    #[OA\Post(path: '/spt/regenerate-pdf/{id}', operationId: 'sptRegeneratePdf', summary: 'Perbarui Dokumen PDF SPT Otomatis (Pimpinan)', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect ke detail SPT setelah PDF diperbarui')])]
+    public function sptRegeneratePdf(): void {}
 
     #[OA\Post(path: '/spt/delete/{id}', summary: 'Hapus SPT (Pimpinan)', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
     public function sptDelete(): void {}
@@ -563,6 +947,18 @@ class SwaggerExtraDocs
         tags: ['Surat Perintah Tugas (SPT)'],
         security: [['sessionAuth' => []]],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(
+                    required: ['id_user'],
+                    properties: [
+                        new OA\Property(property: 'id_user', type: 'string', description: 'UUID Arsiparis pelaksana'),
+                    ]
+                )
+            )
+        ),
         responses: [new OA\Response(response: 302, description: 'Redirect setelah menugaskan')]
     )]
     public function processAssign(): void {}
@@ -581,7 +977,7 @@ class SwaggerExtraDocs
             new OA\Parameter(name: 'start', in: 'query', schema: new OA\Schema(type: 'integer', default: 0)),
             new OA\Parameter(name: 'length', in: 'query', schema: new OA\Schema(type: 'integer', default: 25)),
             new OA\Parameter(name: 'search', in: 'query', schema: new OA\Schema(type: 'string')),
-            new OA\Parameter(name: 'status_verifikasi', in: 'query', schema: new OA\Schema(type: 'string', enum: ['Draft', 'Menunggu', 'Selesai'])),
+            new OA\Parameter(name: 'status_verifikasi', in: 'query', schema: new OA\Schema(type: 'string', enum: ['Draft', 'Menunggu', 'Revisi', 'Ditolak', 'Selesai'])),
             new OA\Parameter(name: 'id_bidang', in: 'query', schema: new OA\Schema(type: 'string')),
         ],
         responses: [new OA\Response(response: 200, description: 'Payload DataTables Server-Side JSON')]
@@ -597,7 +993,36 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/arsip/edit/{id}', summary: 'Form Edit Arsip (Arsiparis)', tags: ['Arsip'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit arsip')])]
     public function arsipEdit(): void {}
 
-    #[OA\Post(path: '/arsip/update/{id}', summary: 'Perbarui Data Arsip (Arsiparis)', tags: ['Arsip'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')])]
+    #[OA\Post(
+        path: '/arsip/update/{id}',
+        summary: 'Perbarui Data Arsip (Arsiparis)',
+        tags: ['Arsip'],
+        security: [['sessionAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'multipart/form-data',
+                schema: new OA\Schema(
+                    required: ['nomor_arsip', 'nama_arsip', 'id_kode_klasifikasi', 'id_bidang'],
+                    properties: [
+                        new OA\Property(property: 'nomor_arsip', type: 'string'),
+                        new OA\Property(property: 'nama_arsip', type: 'string'),
+                        new OA\Property(property: 'id_kode_klasifikasi', type: 'string'),
+                        new OA\Property(property: 'id_bidang', type: 'string'),
+                        new OA\Property(property: 'id_spt', type: 'string'),
+                        new OA\Property(property: 'kurun_waktu', type: 'string'),
+                        new OA\Property(property: 'jumlah', type: 'integer'),
+                        new OA\Property(property: 'kondisi', type: 'string', enum: ['Baik', 'Rusak Ringan', 'Rusak Berat']),
+                        new OA\Property(property: 'file_arsip', type: 'string', format: 'binary', description: 'Wajib unggah ulang jika status penilaian Ditolak'),
+                        new OA\Property(property: 'generate_watermark', type: 'string', enum: ['1', '0'], default: '1'),
+                        new OA\Property(property: 'retensi_aktif', type: 'integer'),
+                    ]
+                )
+            )
+        ),
+        responses: [new OA\Response(response: 302, description: 'Redirect setelah sukses')]
+    )]
     public function arsipUpdate(): void {}
 
     #[OA\Get(path: '/arsip/delete/{id}', summary: 'Hapus Arsip (Arsiparis)', tags: ['Arsip'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 302, description: 'Redirect setelah dihapus')])]
