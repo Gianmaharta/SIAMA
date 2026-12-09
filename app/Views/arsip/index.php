@@ -235,7 +235,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     Dalam Proses
                 </span>
             `;
-        } else if (['ditolak', 'revisi', 'gagal', 'dibatalkan'].includes(lower)) {
+        } else if (['revisi', 'revisi metadata', 'perlu revisi'].includes(lower)) {
+            return `
+                <span class="arsip-badge arsip-badge-warning">
+                    <span class="arsip-badge-dot"></span>
+                    ${escapeHtml(val)}
+                </span>
+            `;
+        } else if (['ditolak', 'gagal', 'dibatalkan'].includes(lower)) {
             return `
                 <span class="arsip-badge arsip-badge-danger">
                     <span class="arsip-badge-dot"></span>
@@ -257,10 +264,31 @@ document.addEventListener('DOMContentLoaded', function() {
      */
     function renderBerkasFile(fileName) {
         if (fileName && String(fileName).trim() !== '') {
-            const fileUrl = baseFileUrl + '/' + encodeURIComponent(fileName);
+            const cleanName = String(fileName).trim();
+            const fileUrl = baseFileUrl + '/' + encodeURIComponent(cleanName);
+            const ext = cleanName.split('.').pop().toLowerCase();
+            const extLabel = ext ? ext.toUpperCase() : 'FILE';
+
+            let iconClass = 'bi-file-earmark-text';
+            let typeClass = '';
+            if (ext === 'pdf') {
+                iconClass = 'bi-file-earmark-pdf';
+                typeClass = 'is-pdf';
+            } else if (['jpg', 'jpeg', 'png', 'tif', 'tiff'].includes(ext)) {
+                iconClass = 'bi-file-earmark-image';
+                typeClass = 'is-image';
+            }
+
             return `
-                <a href="${fileUrl}" target="_blank" class="arsip-file-status file-ready" title="Buka berkas ${escapeHtml(fileName)}">
-                    <span class="arsip-file-dot"></span> Selesai
+                <a href="${fileUrl}"
+                   target="_blank"
+                   rel="noopener"
+                   class="arsip-btn-file-view ${typeClass}"
+                   data-bs-toggle="tooltip"
+                   data-bs-placement="top"
+                   data-bs-title="Lihat Berkas (${escapeHtml(extLabel)})"
+                   aria-label="Lihat Berkas ${escapeHtml(cleanName)}">
+                    <i class="bi ${iconClass}"></i>
                 </a>
             `;
         }
@@ -470,6 +498,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 </td>
                 <td class="col-status-verifikasi text-center">
                     ${renderStatusVerifikasiBadge(row.status_verifikasi)}
+                    ${['Revisi Metadata', 'Perlu Revisi', 'Ditolak', 'Menunggu Verifikasi Lanjutan'].includes(String(row.status_autentikasi || '').trim())
+                        ? `<div class="text-muted small mt-1" style="font-size: 10.5px;">Penilaian: ${escapeHtml(row.status_autentikasi)}</div>`
+                        : ''}
                 </td>
                 <td class="col-berkas-file text-center">
                     ${renderBerkasFile(row.file_arsip)}

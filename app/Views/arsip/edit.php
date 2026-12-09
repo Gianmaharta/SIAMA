@@ -20,6 +20,60 @@ Edit Arsip - SIAMA
     </div>
 </div>
 
+<?php
+$statusAutenEdit     = trim((string) ($arsip['status_autentikasi'] ?? ''));
+$isDitolakPenilaian  = ($statusAutenEdit === 'Ditolak');
+$isRevisiMeta        = in_array($statusAutenEdit, ['Revisi Metadata', 'Perlu Revisi'], true);
+$isMenungguLanjutan  = ($statusAutenEdit === 'Menunggu Verifikasi Lanjutan');
+?>
+
+<?php if ($isDitolakPenilaian) : ?>
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex align-items-start gap-3" role="alert" style="border-left: 5px solid #DC2626 !important;">
+        <i class="bi bi-x-octagon-fill fs-4 text-danger flex-shrink-0 mt-1"></i>
+        <div>
+            <h6 class="fw-bold mb-1 text-dark">Berkas Alih Media Ditolak oleh Admin Pemkab</h6>
+            <p class="small text-dark mb-1">
+                Silakan pindai ulang dokumen fisik lalu <strong>unggah ulang berkas digital</strong> pada bagian di bawah ini. Watermark SIAMA akan di-generate ulang secara otomatis untuk file PDF, dan status penilaian akan kembali ke <em>Belum Dinilai</em> setelah disimpan.
+            </p>
+            <?php if (!empty($arsip['catatan_penilaian'])) : ?>
+                <div class="mt-2 p-2 bg-white bg-opacity-75 rounded border small text-dark">
+                    <strong>Catatan Penilaian:</strong> <?= nl2br(esc($arsip['catatan_penilaian'])) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php elseif ($isRevisiMeta) : ?>
+    <div class="alert alert-warning border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex align-items-start gap-3" role="alert" style="border-left: 5px solid #D97706 !important;">
+        <i class="bi bi-exclamation-triangle-fill fs-4 text-warning flex-shrink-0 mt-1"></i>
+        <div>
+            <h6 class="fw-bold mb-1 text-dark">Permintaan Revisi Metadata oleh Admin Pemkab</h6>
+            <p class="small text-dark mb-1">
+                Berkas digital tidak perlu dipindai ulang kecuali ada kekeliruan file. Silakan perbaiki metadata arsip sesuai catatan berikut; setelah disimpan, status penilaian otomatis kembali ke <em>Belum Dinilai</em> untuk dinilai ulang.
+            </p>
+            <?php if (!empty($arsip['catatan_penilaian'])) : ?>
+                <div class="mt-2 p-2 bg-white bg-opacity-75 rounded border small text-dark">
+                    <strong>Catatan Penilaian:</strong> <?= nl2br(esc($arsip['catatan_penilaian'])) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php elseif ($isMenungguLanjutan) : ?>
+    <div class="alert alert-info border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex align-items-start gap-3" role="alert" style="border-left: 5px solid #0284C7 !important;">
+        <i class="bi bi-hourglass-split fs-4 text-info flex-shrink-0 mt-1"></i>
+        <div>
+            <h6 class="fw-bold mb-1 text-dark">Status Penilaian: Menunggu Verifikasi Lanjutan</h6>
+            <p class="small text-dark mb-1">
+                Arsip ini sedang menunggu pemeriksaan lanjutan oleh Admin Pemkab.
+            </p>
+            <?php if (!empty($arsip['catatan_penilaian'])) : ?>
+                <div class="mt-2 p-2 bg-white bg-opacity-75 rounded border small text-dark">
+                    <strong>Catatan Penilaian:</strong> <?= nl2br(esc($arsip['catatan_penilaian'])) ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php endif; ?>
+
 <!-- Form Edit Arsip -->
 <form action="<?= base_url('/arsip/update/' . $arsip['id_arsip']) ?>" method="post" enctype="multipart/form-data" id="formEditArsip">
     <?= csrf_field() ?>
@@ -262,7 +316,11 @@ Edit Arsip - SIAMA
                 <!-- Sisi Kiri: Ganti Berkas & Info File Saat Ini -->
                 <div class="col-12 col-lg-8">
                     <label for="file_arsip" class="arsip-form-label">
-                        Ganti Berkas Digital <span class="fw-normal text-secondary">(PDF, JPG, JPEG, PNG, TIFF – maks. 10 MB)</span>
+                        <?= $isDitolakPenilaian ? 'Unggah Ulang Berkas Digital' : 'Ganti Berkas Digital' ?>
+                        <span class="fw-normal text-secondary">(PDF, JPG, JPEG, PNG, TIFF – maks. 10 MB)</span>
+                        <?php if ($isDitolakPenilaian) : ?>
+                            <span class="text-danger">* Wajib unggah ulang</span>
+                        <?php endif; ?>
                     </label>
                     <input 
                         type="file" 
@@ -270,10 +328,11 @@ Edit Arsip - SIAMA
                         id="file_arsip" 
                         name="file_arsip" 
                         accept=".pdf,.jpg,.jpeg,.png,.tiff,.tif"
+                        <?= $isDitolakPenilaian ? 'required' : '' ?>
                     >
                     <div class="small text-secondary mt-2 d-flex align-items-center gap-1" style="font-size: 12.5px;">
                         <i class="bi bi-clock-history"></i>
-                        <span>Kosongkan jika tidak ingin mengganti berkas.</span>
+                        <span><?= $isDitolakPenilaian ? 'Wajib mengunggah ulang berkas hasil alih media yang telah diperbaiki. Watermark sistem akan di-generate ulang secara otomatis untuk PDF.' : 'Kosongkan jika tidak ingin mengganti berkas.' ?></span>
                     </div>
 
                     <!-- Informasi File Yang Sedang Tersimpan -->
@@ -302,13 +361,14 @@ Edit Arsip - SIAMA
                     <div class="arsip-watermark-panel">
                         <div class="arsip-watermark-title">Opsi Keamanan PDF (Watermark)</div>
                         <div class="form-check mt-2">
+                            <input type="hidden" name="generate_watermark" value="0">
                             <input 
                                 class="form-check-input" 
                                 type="checkbox" 
                                 name="generate_watermark" 
                                 value="1" 
                                 id="generate_watermark" 
-                                <?= (!empty($arsip['is_watermarked']) || old('generate_watermark') === '1') ? 'checked' : '' ?>
+                                <?= ($isDitolakPenilaian || !empty($arsip['is_watermarked']) || old('generate_watermark') === '1') ? 'checked' : '' ?>
                             >
                             <label class="form-check-label fw-semibold text-dark small" for="generate_watermark">
                                 Generate Watermark Sistem (Khusus PDF)

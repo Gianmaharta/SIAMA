@@ -118,9 +118,21 @@ class PenilaianArsip extends BaseController
             return redirect()->back()->with('error', 'Status autentikasi wajib dipilih.');
         }
 
+        $statusVerifikasi = $arsip['status_verifikasi'] ?? 'Menunggu';
+        if (in_array($status_autentikasi, ['Revisi Metadata', 'Perlu Revisi'], true)) {
+            $statusVerifikasi = 'Revisi';
+        } elseif ($status_autentikasi === 'Ditolak') {
+            $statusVerifikasi = 'Ditolak';
+        } elseif ($status_autentikasi === 'Menunggu Verifikasi Lanjutan') {
+            $statusVerifikasi = 'Menunggu';
+        } elseif (in_array($status_autentikasi, ['Lolos Evaluasi', 'Terautentikasi'], true)) {
+            $statusVerifikasi = 'Selesai';
+        }
+
         $dataPenilaian = [
             'skor_prioritas'     => $skor_prioritas,
             'status_autentikasi' => $status_autentikasi,
+            'status_verifikasi'  => $statusVerifikasi,
             'catatan_penilaian'  => $catatan_penilaian,
             'id_penilai'         => session()->get('user_id'),
         ];
@@ -129,9 +141,27 @@ class PenilaianArsip extends BaseController
         $this->arsipModel->simpanPenilaian($id_arsip, $dataPenilaian);
 
         // Log Activity (hanya tercatat jika nilai / status berubah)
-        log_activity('Penilaian Arsip', 'UPDATE', "Memberikan penilaian (Skor: $skor_prioritas) pada Arsip: " . $arsip['nomor_arsip'], $arsip, $dataPenilaian);
+        log_activity(
+            'Penilaian Arsip',
+            'UPDATE',
+            "Memberikan penilaian (Status: {$status_autentikasi}, Skor: {$skor_prioritas}) pada Arsip: " . $arsip['nomor_arsip'],
+            $arsip,
+            $dataPenilaian
+        );
 
-        return redirect()->to('/penilaian')->with('success', 'Penilaian arsip berhasil disimpan.');
+        // Kirim notifikasi balik ke Arsiparis (dan Kepala Bidang bila perlu revisi/ditolak/verifikasi lanjutan)
+        try {
+            notification_service()->notifyPenilaianResult(
+                (string) $id_arsip,
+                (string) $status_autentikasi,
+                $catatan_penilaian !== null ? (string) $catatan_penilaian : null,
+                session()->get('user_id')
+            );
+        } catch (\Throwable $e) {
+            log_message('error', 'Gagal mengirim notifikasi hasil penilaian arsip: ' . $e->getMessage());
+        }
+
+        return redirect()->to('/penilaian')->with('success', "Penilaian arsip berhasil disimpan dengan status {$status_autentikasi}.");
     }
 
     public function detail($id_arsip)

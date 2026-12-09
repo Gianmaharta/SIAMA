@@ -125,12 +125,18 @@ class ArsipModel extends BaseModel
 
     public function simpanPenilaian($id_arsip, $dataPenilaian)
     {
-        return $this->update($id_arsip, [
+        $updateData = [
             'skor_prioritas'     => $dataPenilaian['skor_prioritas'],
             'status_autentikasi' => $dataPenilaian['status_autentikasi'],
             'catatan_penilaian'  => $dataPenilaian['catatan_penilaian'],
             'tanggal_penilaian'  => date('Y-m-d H:i:s'),
             'id_penilai'         => $dataPenilaian['id_penilai']
-        ]);
+        ];
+
+        if (isset($dataPenilaian['status_verifikasi']) && $dataPenilaian['status_verifikasi'] !== '') {
+            $updateData['status_verifikasi'] = $dataPenilaian['status_verifikasi'];
+        }
+
+        return $this->update($id_arsip, $updateData);
     }
 }

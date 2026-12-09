@@ -307,6 +307,10 @@ Detail Arsip - SIAMA
             echo '<span class="arsip-pill-badge badge-verif-selesai"><span class="badge-dot"></span>Verifikasi: Selesai</span>';
         } elseif ($stVerif === 'menunggu') {
             echo '<span class="arsip-pill-badge badge-verif-menunggu"><span class="badge-dot"></span>Verifikasi: Menunggu</span>';
+        } elseif ($stVerif === 'revisi') {
+            echo '<span class="arsip-pill-badge" style="background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;"><span class="badge-dot" style="background-color: #D97706;"></span>Verifikasi: Revisi</span>';
+        } elseif ($stVerif === 'ditolak') {
+            echo '<span class="arsip-pill-badge" style="background-color: #FEE2E2; color: #991B1B; border: 1px solid #FECACA;"><span class="badge-dot" style="background-color: #DC2626;"></span>Verifikasi: Ditolak</span>';
         } else {
             echo '<span class="arsip-pill-badge badge-verif-draft"><span class="badge-dot"></span>Verifikasi: Draft</span>';
         }
@@ -315,8 +319,18 @@ Detail Arsip - SIAMA
         <!-- Status Autentikasi / Penilaian -->
         <?php
         $stAuten = trim((string)($arsip['status_autentikasi'] ?? 'Belum Dinilai'));
+        $autenStyle = 'background-color: #F1F5F9; color: #334155; border: 1px solid #CBD5E1;';
+        if (in_array($stAuten, ['Lolos Evaluasi', 'Terautentikasi'], true)) {
+            $autenStyle = 'background-color: #DEF7EC; color: #03543F; border: 1px solid #A7F3D0;';
+        } elseif (in_array($stAuten, ['Revisi Metadata', 'Perlu Revisi'], true)) {
+            $autenStyle = 'background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;';
+        } elseif ($stAuten === 'Ditolak') {
+            $autenStyle = 'background-color: #FEE2E2; color: #991B1B; border: 1px solid #FECACA;';
+        } elseif ($stAuten === 'Menunggu Verifikasi Lanjutan') {
+            $autenStyle = 'background-color: #E0F2FE; color: #075985; border: 1px solid #BAE6FD;';
+        }
         ?>
-        <span class="arsip-pill-badge" style="background-color: #F1F5F9; color: #334155; border: 1px solid #CBD5E1;">
+        <span class="arsip-pill-badge" style="<?= $autenStyle ?>">
             <i class="bi bi-patch-check"></i>
             <span>Penilaian: <?= esc($stAuten) ?></span>
         </span>
@@ -343,6 +357,32 @@ Detail Arsip - SIAMA
         </span>
     </div>
 </div>
+
+<?php if ($isArsiparis && in_array($stAuten, ['Revisi Metadata', 'Perlu Revisi', 'Ditolak'], true)) : ?>
+    <?php $isDitolakBanner = ($stAuten === 'Ditolak'); ?>
+    <div class="alert <?= $isDitolakBanner ? 'alert-danger' : 'alert-warning' ?> border-0 shadow-sm rounded-4 p-3 p-md-4 mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3" role="alert">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi <?= $isDitolakBanner ? 'bi-x-octagon-fill text-danger' : 'bi-exclamation-triangle-fill text-warning' ?> fs-4 flex-shrink-0 mt-1"></i>
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">
+                    <?= $isDitolakBanner ? 'Berkas Alih Media Ditolak Admin Pemkab — Perlu Unggah Ulang' : 'Permintaan Revisi Metadata dari Admin Pemkab' ?>
+                </h6>
+                <p class="small text-dark mb-1">
+                    <?= $isDitolakBanner
+                        ? 'Silakan unggah ulang berkas hasil pemindaian yang telah diperbaiki. Sistem akan otomatis me-generate ulang watermark PDF dan mengajukan kembali arsip untuk dinilai.'
+                        : 'Silakan perbaiki metadata arsip sesuai catatan penilaian. Setelah disimpan, arsip otomatis diajukan kembali untuk penilaian.' ?>
+                </p>
+                <?php if (!empty($arsip['catatan_penilaian'])) : ?>
+                    <div class="small text-dark mt-1"><strong>Catatan:</strong> <?= nl2br(esc($arsip['catatan_penilaian'])) ?></div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <a href="<?= base_url('/arsip/edit/' . $arsip['id_arsip']) ?>" class="btn <?= $isDitolakBanner ? 'btn-danger' : 'btn-warning' ?> btn-sm fw-semibold px-3 py-2 rounded-3 flex-shrink-0">
+            <i class="bi bi-pencil-square me-1"></i>
+            <?= $isDitolakBanner ? 'Unggah Ulang Berkas & Generate Watermark' : 'Perbaiki Metadata Sekarang' ?>
+        </a>
+    </div>
+<?php endif; ?>
 
 <!-- 2. Grid Metadata: Card Kiri (Informasi Metadata) & Card Kanan (Penilaian & Retensi) -->
 <div class="row g-4 mb-4">

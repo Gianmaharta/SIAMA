@@ -671,6 +671,157 @@ class NotificationService
     }
 
     /**
+     * Hasil Penilaian Admin Pemkab → Notifikasi balik ke Arsiparis (+ Kepala Bidang bila perlu perbaikan/penolakan)
+     */
+    public function notifyPenilaianResult(
+        string $id_arsip,
+        string $statusAutentikasi,
+        ?string $catatan = null,
+        ?string $penilaiUserId = null
+    ): array {
+        $arsip = $this->arsipModel->find($id_arsip);
+        if (!$arsip) {
+            return [];
+        }
+
+        $nomorArsip = $arsip['nomor_arsip'] ?? '-';
+        $namaArsip  = $arsip['nama_arsip'] ?? '-';
+        $skor       = $arsip['skor_prioritas'] ?? '-';
+        $catatanTrim = trim((string) $catatan);
+        $noteSuffix  = $catatanTrim !== '' ? " Catatan: {$catatanTrim}" : '';
+
+        if (in_array($statusAutentikasi, ['Revisi Metadata', 'Perlu Revisi'], true)) {
+            $title = 'Permintaan Revisi Metadata Arsip';
+            $message = "Arsip '{$namaArsip}' ({$nomorArsip}) diminta revisi metadata oleh Admin Pemkab.{$noteSuffix}";
+            $arsiparisUrl = base_url('/arsip/edit/' . $id_arsip);
+            $notifyKabid = true;
+        } elseif ($statusAutentikasi === 'Ditolak') {
+            $title = 'Berkas Alih Media Ditolak — Unggah Ulang Diperlukan';
+            $message = "Berkas alih media arsip '{$namaArsip}' ({$nomorArsip}) ditolak oleh Admin Pemkab. Silakan unggah ulang berkas perbaikan.{$noteSuffix}";
+            $arsiparisUrl = base_url('/arsip/edit/' . $id_arsip);
+            $notifyKabid = true;
+        } elseif ($statusAutentikasi === 'Menunggu Verifikasi Lanjutan') {
+            $title = 'Arsip Menunggu Verifikasi Lanjutan Pemkab';
+            $message = "Arsip '{$namaArsip}' ({$nomorArsip}) berstatus Menunggu Verifikasi Lanjutan oleh Admin Pemkab.{$noteSuffix}";
+            $arsiparisUrl = base_url('/arsip/detail/' . $id_arsip);
+            $notifyKabid = true;
+        } else {
+            $title = 'Arsip Lolos Evaluasi Pemkab';
+            $message = "Arsip '{$namaArsip}' ({$nomorArsip}) dinyatakan {$statusAutentikasi} oleh Admin Pemkab (Skor: {$skor}).{$noteSuffix}";
+            $arsiparisUrl = base_url('/arsip/detail/' . $id_arsip);
+            $notifyKabid = false;
+        }
+
+        $sentIds = [];
+        $arsiparisId = $arsip['id_user_upload'] ?: ($arsip['created_by'] ?? null);
+        if (!empty($arsiparisId) && $arsiparisId !== $penilaiUserId) {
+            $sent = $this->sendToUser(
+                $arsiparisId,
+                $title,
+                $message,
+                'penilaian',
+                $id_arsip,
+                'arsip',
+                $arsiparisUrl,
+                $penilaiUserId
+            );
+            if ($sent) {
+                $sentIds[] = $sent;
+            }
+        }
+
+        if ($notifyKabid && !empty($arsip['id_opd'])) {
+            $kabidQuery = $this->db->table('users u')
+                ->join('user_roles ur', 'u.id_user = ur.id_user')
+                ->join('roles r', 'ur.id_role = r.id_role')
+                ->whereIn('r.nama_role', ['Kepala_Bidang', 'Kepala Bidang', 'Kabid'])
+                ->where('u.id_opd', $arsip['id_opd'])
+                ->where('u.is_active', 1);
+
+            if (!empty($arsip['id_bidang'])) {
+                $kabidQuery->where('u.id_bidang', $arsip['id_bidang']);
+            }
+
+            $kabids = $kabidQuery->select('u.id_user')->get()->getResultArray();
+            $kabidUrl = base_url('/arsip/detail/' . $id_arsip);
+            foreach (array_unique(array_column($kabids, 'id_user')) as $kabidId) {
+                if ($kabidId === $penilaiUserId || $kabidId === $arsiparisId) {
+                    continue;
+                }
+                $sent = $this->sendToUser(
+                    $kabidId,
+                    $title,
+                    $message,
+                    'penilaian',
+                    $id_arsip,
+                    'arsip',
+                    $kabidUrl,
+                    $penilaiUserId
+                );
+                if ($sent) {
+                    $sentIds[] = $sent;
+                }
+            }
+        }
+
+        return $sentIds;
+    }
+
+    /**
+     * Arsiparis mengirim ulang perbaikan arsip hasil revisi/penolakan → Notifikasi ke Admin Pemkab
+     */
+    public function notifyPenilaianRevisionResubmitted(
+        string $id_arsip,
+        ?string $arsiparisUserId = null,
+        string $previousStatus = 'Revisi Metadata',
+        bool $hasNewFile = false
+    ): array {
+        $arsip = $this->arsipModel->find($id_arsip);
+        if (!$arsip) {
+            return [];
+        }
+
+        $nomorArsip = $arsip['nomor_arsip'] ?? '-';
+        $namaArsip  = $arsip['nama_arsip'] ?? '-';
+        $perbaikanText = $hasNewFile ? 'dengan berkas alih media baru' : 'dengan pembaruan metadata';
+
+        $title = 'Perbaikan Arsip Dikirim Ulang untuk Penilaian';
+        $message = "Arsip '{$namaArsip}' ({$nomorArsip}) yang sebelumnya berstatus '{$previousStatus}' telah diperbaiki {$perbaikanText} dan siap dinilai ulang.";
+        $url = base_url('/penilaian/form/' . $id_arsip);
+
+        $admins = $this->db->table('users u')
+            ->join('user_roles ur', 'u.id_user = ur.id_user')
+            ->join('roles r', 'ur.id_role = r.id_role')
+            ->whereIn('r.nama_role', ['Admin_Pemkab', 'Admin Pemkab'])
+            ->where('u.is_active', 1)
+            ->select('u.id_user')
+            ->get()
+            ->getResultArray();
+
+        $sentIds = [];
+        foreach (array_unique(array_column($admins, 'id_user')) as $adminId) {
+            if ($adminId === $arsiparisUserId) {
+                continue;
+            }
+            $sent = $this->sendToUser(
+                $adminId,
+                $title,
+                $message,
+                'penilaian',
+                $id_arsip,
+                'arsip',
+                $url,
+                $arsiparisUserId
+            );
+            if ($sent) {
+                $sentIds[] = $sent;
+            }
+        }
+
+        return $sentIds;
+    }
+
+    /**
      * Notifikasi Pengelolaan Akun Pengguna (Admin Pemkab & Admin OPD)
      */
     public function notifyUserManagement(string $target_user_id, string $actionType = 'create', ?string $actor_id = null): array

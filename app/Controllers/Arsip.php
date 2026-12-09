@@ -668,12 +668,24 @@ class Arsip extends BaseController
             return redirect()->back()->withInput()->with('error', implode('<br>', $this->validator->getErrors()));
         }
 
+        // ----- Cek Status Penilaian Sebelumnya (Siklus Revisi / Penolakan) -----
+        $oldStatusAuten     = trim((string) ($arsip['status_autentikasi'] ?? ''));
+        $isDitolakPenilaian = ($oldStatusAuten === 'Ditolak');
+        $isRevisiPenilaian  = in_array($oldStatusAuten, ['Revisi Metadata', 'Perlu Revisi', 'Ditolak'], true);
+
         // ----- Proses File Baru (jika ada) -----
         $fileDigitalName = $arsip['file_arsip']; // Pertahankan file lama sebagai default
-        $fileObj = $this->request->getFile('file_arsip');
-        $isTesting = defined('ENVIRONMENT') && ENVIRONMENT === 'testing';
+        $fileObj         = $this->request->getFile('file_arsip');
+        $isTesting       = defined('ENVIRONMENT') && ENVIRONMENT === 'testing';
+        $hasNewFile      = ($fileObj !== null && (($fileObj->isValid() && ! $fileObj->hasMoved()) || ($isTesting && $fileObj->getError() === UPLOAD_ERR_OK)));
 
-        if ($fileObj !== null && (($fileObj->isValid() && ! $fileObj->hasMoved()) || ($isTesting && $fileObj->getError() === UPLOAD_ERR_OK))) {
+        if ($isDitolakPenilaian && ! $hasNewFile) {
+            return redirect()->back()->withInput()->with('error', 'Arsip berstatus Ditolak wajib mengunggah ulang berkas hasil alih media yang telah diperbaiki.');
+        }
+
+        $is_watermarked = $arsip['is_watermarked'];
+
+        if ($hasNewFile) {
             $ext = strtolower($fileObj->getClientExtension() ?: pathinfo($fileObj->getName(), PATHINFO_EXTENSION));
             $allowedExt = explode(',', self::ALLOWED_TYPES);
 
@@ -700,9 +712,9 @@ class Arsip extends BaseController
             } else {
                 $fileObj->move(self::UPLOAD_PATH, $fileDigitalName);
             }
+            $is_watermarked = 0;
         }
-        
-        $is_watermarked = $arsip['is_watermarked'];
+
         $generateWm = $this->request->getPost('generate_watermark');
         if ($generateWm !== null) {
             $watermark_source = ($generateWm == '1' || $generateWm === 'on') ? 'system' : 'none';
@@ -710,10 +722,13 @@ class Arsip extends BaseController
             $watermark_source = $this->request->getPost('watermark_source') ?? ($arsip['watermark_source'] ?? 'none');
         }
 
-        // Proses Watermark berdasarkan pilihan radio button
+        // Proses Watermark: generate ulang jika ada file baru, atau jika file lama belum di-watermark
         if ($watermark_source === 'system') {
-            $ext = pathinfo($fileDigitalName, PATHINFO_EXTENSION);
-            if (strtolower($ext) === 'pdf') {
+            $ext = pathinfo((string) $fileDigitalName, PATHINFO_EXTENSION);
+            $alreadyWatermarkedSameFile = ! $hasNewFile
+                && (! empty($arsip['is_watermarked']) || str_starts_with(basename((string) $fileDigitalName), 'wm_'));
+
+            if (strtolower($ext) === 'pdf' && ! $alreadyWatermarkedSameFile) {
                 $watermarkService = new \App\Services\WatermarkService();
                 $opd_name = 'DINAS/OPD TERKAIT';
                 $db = \Config\Database::connect();
@@ -721,10 +736,10 @@ class Arsip extends BaseController
                 if ($opd_row) {
                     $opd_name = $opd_row->nama_opd;
                 }
-                
+
                 $fullPath = self::UPLOAD_PATH . $fileDigitalName;
                 $watermarkedPath = self::UPLOAD_PATH . 'wm_' . basename($fileDigitalName);
-                
+
                 if ($watermarkService->generateWatermark($fullPath, $watermarkedPath, $opd_name)) {
                     if (file_exists($fullPath)) {
                         unlink($fullPath);
@@ -736,7 +751,9 @@ class Arsip extends BaseController
         } elseif ($watermark_source === 'offline') {
             // Tandai sebagai offline watermark (tidak generate watermark sistem)
         } elseif ($watermark_source === 'none') {
-            $is_watermarked = 0;
+            if ($hasNewFile) {
+                $is_watermarked = 0;
+            }
         }
         
         // Hitung JRA
@@ -767,6 +784,11 @@ class Arsip extends BaseController
             'updated_by'         => $userId,
         ];
 
+        if ($isRevisiPenilaian) {
+            $data['status_autentikasi'] = 'Belum Dinilai';
+            $data['status_verifikasi']  = 'Menunggu';
+        }
+
         if ($fileDigitalName !== $arsip['file_arsip'] && !empty($userId)) {
             $data['id_user_upload'] = $userId;
         }
@@ -774,6 +796,16 @@ class Arsip extends BaseController
         $this->arsipModel->skipValidation(true)->update($id, $data);
 
         log_activity('Arsip', 'UPDATE', 'Memperbarui data arsip: ' . ($data['nomor_arsip'] ?? $arsip['nomor_arsip']) . ' - ' . ($data['nama_arsip'] ?? $arsip['nama_arsip']), $arsip, $data);
+
+        if ($isRevisiPenilaian) {
+            try {
+                notification_service()->notifyPenilaianRevisionResubmitted((string) $id, $userId, $oldStatusAuten, $hasNewFile);
+            } catch (\Throwable $e) {
+                log_message('error', 'Gagal mengirim notifikasi perbaikan arsip ke Admin Pemkab: ' . $e->getMessage());
+            }
+
+            return redirect()->to('/arsip')->with('success', 'Perbaikan arsip berhasil disimpan dan dikirim kembali ke Admin Pemkab untuk penilaian ulang.');
+        }
 
         return redirect()->to('/arsip')->with('success', 'Data arsip berhasil diperbarui.');
     }
