@@ -743,7 +743,7 @@ Detail Berita Acara - SIAMA
             'badge_icon'  => 'bi-check-circle-fill',
             'badge_label' => 'Disetujui Kabid',
             'name'        => $kabidName,
-            'date'        => !empty($ba['updated_at']) ? date('Y-m-d H:i', strtotime($ba['updated_at'])) : ($tanggalBa . ' 10:15'),
+            'date'        => !empty($ba['kabid_verified_at']) ? date('Y-m-d H:i', strtotime($ba['kabid_verified_at'])) : (!empty($ba['updated_at']) ? date('Y-m-d H:i', strtotime($ba['updated_at'])) : ($tanggalBa . ' 10:15')),
             'date_class'  => 'ba-sig-date',
         ];
 
@@ -754,7 +754,7 @@ Detail Berita Acara - SIAMA
             'badge_icon'  => 'bi-check-circle-fill',
             'badge_label' => 'Disahkan (Selesai)',
             'name'        => $pimpinanName,
-            'date'        => !empty($ba['updated_at']) ? date('Y-m-d H:i', strtotime($ba['updated_at'])) : ($tanggalBa . ' 14:20'),
+            'date'        => !empty($ba['tte_signed_at']) ? date('Y-m-d H:i', strtotime($ba['tte_signed_at'])) : (!empty($ba['updated_at']) ? date('Y-m-d H:i', strtotime($ba['updated_at'])) : ($tanggalBa . ' 14:20')),
             'date_class'  => 'ba-sig-date',
         ];
     } elseif ($cleanStatus === 'draftpimpinan' || $cleanStatus === 'drafpimpinan') {
@@ -768,7 +768,7 @@ Detail Berita Acara - SIAMA
             'badge_icon'  => 'bi-check-circle-fill',
             'badge_label' => 'Disetujui Kabid',
             'name'        => $kabidName,
-            'date'        => !empty($ba['updated_at']) ? date('Y-m-d H:i', strtotime($ba['updated_at'])) : date('Y-m-d H:i'),
+            'date'        => !empty($ba['kabid_verified_at']) ? date('Y-m-d H:i', strtotime($ba['kabid_verified_at'])) : (!empty($ba['updated_at']) ? date('Y-m-d H:i', strtotime($ba['updated_at'])) : date('Y-m-d H:i')),
             'date_class'  => 'ba-sig-date',
         ];
 
@@ -1065,14 +1065,62 @@ Detail Berita Acara - SIAMA
 <?php endif; ?>
 
 <?php if ($statusBa === 'Selesai' && !empty($ba['id_berita_acara'])) : ?>
-    <div class="ba-detail-card">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div>
+    <div class="ba-detail-card border-success-subtle" style="background-color: #F8FFFB;">
+        <div class="ba-detail-card-header">
+            <h2 class="ba-detail-card-title text-success">
+                <i class="bi bi-qr-code-scan text-success"></i>
+                <span>Pengesahan &amp; Tanda Tangan Elektronik (TTE Barcode)</span>
+            </h2>
+            <span class="ba-sig-badge ba-sig-badge-success">
+                <i class="bi bi-patch-check-fill"></i>
+                <span>Terverifikasi TTE Elektronik</span>
+            </span>
+        </div>
+
+        <div class="row g-3 align-items-center">
+            <?php if (!empty($tte_qr_data_uri)) : ?>
+                <div class="col-12 col-md-auto text-center">
+                    <div class="p-2 bg-white border rounded-3 d-inline-block shadow-sm">
+                        <img src="<?= $tte_qr_data_uri ?>" alt="QR Barcode TTE Berita Acara" style="width: 132px; height: 132px; display: block;">
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="col-12 col-md">
                 <h6 class="fw-bold text-dark mb-1" style="font-size: 15px;">Dokumen Berita Acara Telah Disahkan</h6>
-                <p class="text-secondary small mb-0">Berita Acara ini telah diverifikasi dan disahkan secara resmi.</p>
+                <p class="text-secondary small mb-3">Berita Acara ini telah diverifikasi dan disahkan secara resmi dengan Tanda Tangan Elektronik (TTE Barcode).</p>
+
+                <div class="row g-2 small">
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary">Kode Verifikasi TTE</div>
+                        <div class="fw-semibold text-dark"><?= esc($tte_kode ?? '-') ?></div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="text-secondary">Waktu Pengesahan</div>
+                        <div class="fw-semibold text-dark"><?= esc($tte_signed_at_wita ?? '-') ?></div>
+                    </div>
+                    <div class="col-12">
+                        <div class="text-secondary">Sidik Jari Dokumen (SHA-256)</div>
+                        <code class="text-dark" style="font-size: 11.5px; word-break: break-all;"><?= esc($ba['tte_hash'] ?? '-') ?></code>
+                    </div>
+                </div>
+
+                <?php if (!empty($bsre_logo_data_uri)) : ?>
+                    <div class="mt-3 pt-2 border-top d-flex align-items-center gap-2">
+                        <img src="<?= $bsre_logo_data_uri ?>" alt="BSrE" style="height: 24px; width: auto;">
+                        <span class="text-secondary" style="font-size: 12px;">Mendukung validasi keaslian dokumen elektronik SIAMA <?= esc($namaOpd) ?>.</span>
+                    </div>
+                <?php endif; ?>
             </div>
-            <div>
-                <a href="<?= base_url('/berita-acara/cetak/' . $ba['id_berita_acara']) ?>" target="_blank" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-3 py-2 fw-medium" style="border-radius: 8px; font-size: 13.5px;">
+
+            <div class="col-12 col-lg-auto d-flex flex-column gap-2">
+                <?php if (!empty($tte_verify_url)) : ?>
+                    <a href="<?= esc($tte_verify_url) ?>" target="_blank" class="btn btn-success d-inline-flex align-items-center justify-content-center gap-2 px-3 py-2 fw-medium" style="border-radius: 8px; font-size: 13.5px;">
+                        <i class="bi bi-shield-check"></i>
+                        <span>Verifikasi Publik</span>
+                    </a>
+                <?php endif; ?>
+                <a href="<?= base_url('/berita-acara/cetak/' . $ba['id_berita_acara']) ?>" target="_blank" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 px-3 py-2 fw-medium" style="border-radius: 8px; font-size: 13.5px;">
                     <i class="bi bi-printer"></i>
                     <span>Cetak Dokumen PDF</span>
                 </a>

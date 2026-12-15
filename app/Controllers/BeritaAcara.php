@@ -6,7 +6,10 @@ use App\Models\BeritaAcaraModel;
 use App\Models\BeritaAcaraDetailModel;
 use App\Models\ArsipModel;
 use App\Models\SptModel;
+use App\Models\WebsiteSettingModel;
+use App\Services\BeritaAcaraTteService;
 use Dompdf\Dompdf;
+use Dompdf\Options;
 
 class BeritaAcara extends BaseController
 {
@@ -14,6 +17,7 @@ class BeritaAcara extends BaseController
     protected $beritaAcaraDetailModel;
     protected $arsipModel;
     protected $sptModel;
+    protected BeritaAcaraTteService $tteService;
 
     public function __construct()
     {
@@ -21,6 +25,7 @@ class BeritaAcara extends BaseController
         $this->beritaAcaraDetailModel = new BeritaAcaraDetailModel();
         $this->arsipModel = new ArsipModel();
         $this->sptModel = new SptModel();
+        $this->tteService = new BeritaAcaraTteService();
         helper('logger');
     }
 
@@ -362,8 +367,41 @@ class BeritaAcara extends BaseController
             return redirect()->to('/berita-acara')->with('error', 'Data tidak ditemukan.');
         }
 
-        $data['ba'] = $ba;
-        $data['arsip_detail'] = $this->beritaAcaraDetailModel->getDetailArsipByBaId($id);
+        $arsipDetail = $this->beritaAcaraDetailModel->getDetailArsipByBaId($id);
+        $isApproved  = (($ba['status_persetujuan'] ?? '') === 'Selesai');
+
+        $tteVerifyUrl     = null;
+        $tteKode          = null;
+        $tteQrDataUri     = null;
+        $tteSignedAtWita  = null;
+        $bsreLogoDataUri  = null;
+
+        if ($isApproved) {
+            $ba = $this->tteService->ensureTteForApprovedBa($ba, $arsipDetail);
+            if (! empty($ba['tte_token'])) {
+                $tteVerifyUrl    = $this->tteService->getVerificationUrl($ba['tte_token']);
+                $tteKode         = $this->tteService->formatKodeTte($ba['tte_token']);
+                $tteQrDataUri    = $this->tteService->generateQrDataUri($tteVerifyUrl, 5);
+                $tteSignedAtWita = $this->tteService->formatWaktuWita($ba['tte_signed_at'] ?? ($ba['updated_at'] ?? null));
+                $bsreLogoDataUri = $this->tteService->getBsreLogoDataUri();
+            }
+        }
+
+        $kabidVerifiedAtWita = null;
+        if (in_array(($ba['status_persetujuan'] ?? ''), ['Draf_Pimpinan', 'Selesai'], true)) {
+            $kabidTime = $ba['kabid_verified_at'] ?? ($ba['updated_at'] ?? null);
+            $kabidVerifiedAtWita = $this->tteService->formatWaktuWita($kabidTime);
+        }
+
+        $data['ba']                    = $ba;
+        $data['arsip_detail']          = $arsipDetail;
+        $data['is_approved']           = $isApproved;
+        $data['tte_verify_url']        = $tteVerifyUrl;
+        $data['tte_kode']              = $tteKode;
+        $data['tte_qr_data_uri']       = $tteQrDataUri;
+        $data['tte_signed_at_wita']    = $tteSignedAtWita;
+        $data['kabid_verified_at_wita'] = $kabidVerifiedAtWita;
+        $data['bsre_logo_data_uri']    = $bsreLogoDataUri;
 
         return view('berita_acara/detail', $data);
     }
@@ -391,16 +429,36 @@ class BeritaAcara extends BaseController
         if ($keputusan == 'Approve') {
             $status = 'Draf_Pimpinan';
             $msg = 'menyetujui';
+            $kabidVerifiedAt = date('Y-m-d H:i:s');
         } else {
             $status = 'Revisi';
             $msg = 'menolak/revisi';
+            $kabidVerifiedAt = null;
         }
 
-        $this->beritaAcaraModel->update($id, [
-            'status_persetujuan' => $status,
-            'catatan_revisi' => $catatan,
-            'id_kabid' => session()->get('user_id')
-        ]);
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $updateData = [
+                'status_persetujuan' => $status,
+                'catatan_revisi'     => $catatan,
+                'id_kabid'           => session()->get('user_id'),
+                'kabid_verified_at'  => $kabidVerifiedAt,
+            ];
+
+            if ($keputusan != 'Approve') {
+                $updateData['tte_token']     = null;
+                $updateData['tte_hash']      = null;
+                $updateData['tte_signed_at'] = null;
+            }
+
+            $this->beritaAcaraModel->update($id, $updateData);
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return redirect()->to('/berita-acara/detail/' . $id)->with('error', 'Gagal menyimpan verifikasi: ' . $e->getMessage());
+        }
 
         $ba = $this->beritaAcaraModel->find($id);
         log_activity('Berita Acara', 'update', "Kepala Bidang $msg Berita Acara nomor: " . $ba['nomor_ba']);
@@ -434,19 +492,23 @@ class BeritaAcara extends BaseController
 
         $keputusan = $this->request->getPost('keputusan') ?: 'Approve';
         $catatan = trim((string)$this->request->getPost('catatan_revisi'));
+        $pimpinanId = session()->get('user_id');
 
         if ($keputusan === 'Reject') {
             $this->beritaAcaraModel->update($id, [
                 'status_persetujuan' => 'Revisi',
                 'catatan_revisi'     => $catatan,
-                'id_pimpinan'        => session()->get('user_id')
+                'id_pimpinan'        => $pimpinanId,
+                'tte_token'          => null,
+                'tte_hash'           => null,
+                'tte_signed_at'      => null,
             ]);
 
             log_activity('Berita Acara', 'update', "Pimpinan menolak/meminta perbaikan Berita Acara nomor: " . $ba['nomor_ba']);
 
             // Skenario I: Pimpinan menolak atau meminta perbaikan Berita Acara → Kepala Bidang
             try {
-                notification_service()->notifyBaPimpinanRejected($id, session()->get('user_id'), $catatan);
+                notification_service()->notifyBaPimpinanRejected($id, $pimpinanId, $catatan);
             } catch (\Throwable $e) {
                 log_message('error', 'Gagal mengirim notifikasi penolakan BA oleh pimpinan: ' . $e->getMessage());
             }
@@ -454,81 +516,159 @@ class BeritaAcara extends BaseController
             return redirect()->to('/berita-acara/detail/' . $id)->with('success', 'Catatan perbaikan berhasil dikirim ke Kepala Bidang.');
         }
 
-        $this->beritaAcaraModel->update($id, [
-            'status_persetujuan' => 'Selesai',
-            'id_pimpinan'        => session()->get('user_id'),
-            'updated_at'         => date('Y-m-d H:i:s'),
-        ]);
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $arsipInBa = $this->beritaAcaraDetailModel->getDetailArsipByBaId($id);
+            $arsipIds  = array_values(array_filter(array_column($arsipInBa, 'id_arsip')));
+            $now       = date('Y-m-d H:i:s');
+
+            $baForHash = array_merge($ba, [
+                'id_pimpinan' => $pimpinanId,
+            ]);
+            $tteMeta = $this->tteService->generateTteMetadata($baForHash, $arsipIds, $now);
+
+            $this->beritaAcaraModel->update($id, [
+                'status_persetujuan' => 'Selesai',
+                'id_pimpinan'        => $pimpinanId,
+                'tte_token'          => $tteMeta['tte_token'],
+                'tte_hash'           => $tteMeta['tte_hash'],
+                'tte_signed_at'      => $tteMeta['tte_signed_at'],
+                'updated_at'         => $now,
+            ]);
+
+            // Sinkronkan status SPT terkait agar berstatus Selesai di database
+            $idSpt = $ba['id_spt'] ?? null;
+            if (empty($idSpt)) {
+                $firstArsip = $db->table('berita_acara_detail bad')
+                    ->join('arsip a', 'a.id_arsip = bad.id_arsip')
+                    ->where('bad.id_berita_acara', $id)
+                    ->where('a.id_spt IS NOT NULL')
+                    ->where('a.id_spt !=', '')
+                    ->select('a.id_spt')
+                    ->get()
+                    ->getRowArray();
+                $idSpt = $firstArsip['id_spt'] ?? null;
+            }
+
+            if (!empty($idSpt)) {
+                $this->sptModel->update($idSpt, [
+                    'status'           => 'Selesai',
+                    'status_penugasan' => 'selesai',
+                    'updated_at'       => $now,
+                ]);
+            }
+
+            foreach ($arsipInBa as $itemArsip) {
+                $this->arsipModel->update($itemArsip['id_arsip'], [
+                    'status_verifikasi' => 'Selesai',
+                    'updated_by'        => $pimpinanId,
+                ]);
+            }
+
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return redirect()->to('/berita-acara/detail/' . $id)->with('error', 'Gagal mengesahkan Berita Acara: ' . $e->getMessage());
+        }
 
         $ba = $this->beritaAcaraModel->find($id);
 
-        // Sinkronkan status SPT terkait agar berstatus Selesai di database
-        $idSpt = $ba['id_spt'] ?? null;
-        if (empty($idSpt)) {
-            $db = \Config\Database::connect();
-            $firstArsip = $db->table('berita_acara_detail bad')
-                ->join('arsip a', 'a.id_arsip = bad.id_arsip')
-                ->where('bad.id_berita_acara', $id)
-                ->where('a.id_spt IS NOT NULL')
-                ->where('a.id_spt !=', '')
-                ->select('a.id_spt')
-                ->get()
-                ->getRowArray();
-            $idSpt = $firstArsip['id_spt'] ?? null;
-        }
-
-        if (!empty($idSpt)) {
-            $this->sptModel->update($idSpt, [
-                'status'           => 'Selesai',
-                'status_penugasan' => 'selesai',
-                'updated_at'       => date('Y-m-d H:i:s'),
-            ]);
-        }
-
-        log_activity('Berita Acara', 'update', "Pimpinan mengesahkan Berita Acara nomor: " . $ba['nomor_ba']);
+        log_activity('Berita Acara', 'update', "Pimpinan mengesahkan Berita Acara nomor: " . $ba['nomor_ba'] . ' (TTE: ' . ($ba['tte_token'] ?? '-') . ')');
 
         // Kirim Notifikasi (Skenario H: Pimpinan menandatangani Berita Acara)
         try {
-            notification_service()->notifyBaPimpinanSigned($id, session()->get('user_id'));
+            notification_service()->notifyBaPimpinanSigned($id, $pimpinanId);
         } catch (\Throwable $e) {
             log_message('error', 'Gagal mengirim notifikasi pengesahan BA: ' . $e->getMessage());
         }
 
         // Kirim Notifikasi Penilaian Arsip ke Admin Pemkab untuk arsip yang disahkan dalam BA ini
         try {
-            $arsipInBa = $this->beritaAcaraDetailModel->getDetailArsipByBaId($id);
             foreach ($arsipInBa as $itemArsip) {
-                $idArsip = $itemArsip['id_arsip'];
-                // Pastikan status verifikasi arsip berstatus Selesai di database
-                $this->arsipModel->update($idArsip, [
-                    'status_verifikasi' => 'Selesai',
-                    'updated_by'        => session()->get('user_id'),
-                ]);
-                notification_service()->notifyArsipDisahkanForPenilaian($idArsip, session()->get('user_id'), $ba['tanggal_ba'] ?? date('Y-m-d'));
+                notification_service()->notifyArsipDisahkanForPenilaian($itemArsip['id_arsip'], $pimpinanId, $ba['tanggal_ba'] ?? date('Y-m-d'));
             }
         } catch (\Throwable $e) {
             log_message('error', 'Gagal mengirim notifikasi penilaian arsip ke Admin Pemkab: ' . $e->getMessage());
         }
 
-        return redirect()->to('/berita-acara/detail/' . $id)->with('success', 'Berita Acara berhasil disahkan.');
+        return redirect()->to('/berita-acara/detail/' . $id)->with('success', 'Berita Acara berhasil disahkan dan TTE Barcode telah diterbitkan.');
     }
 
     public function cetak($id)
     {
         $ba = $this->beritaAcaraModel->getBeritaAcaraWithRelations($id);
 
-        if (!$ba || $ba['status_persetujuan'] !== 'Selesai') {
-            // Bisa saja diizinkan cetak draf, tapi amannya cek status
-            // return redirect()->to('/berita-acara')->with('error', 'Berita Acara belum selesai.');
+        if (!$ba) {
+            return redirect()->to('/berita-acara')->with('error', 'Berita Acara tidak ditemukan.');
         }
 
-        $data['ba'] = $ba;
-        $data['arsip_detail'] = $this->beritaAcaraDetailModel->getDetailArsipByBaId($id);
+        $arsipDetail = $this->beritaAcaraDetailModel->getDetailArsipByBaId($id);
+        $settings    = (new WebsiteSettingModel())->getAllMap();
+        $isApproved  = (($ba['status_persetujuan'] ?? '') === 'Selesai');
+
+        $tteVerifyUrl    = null;
+        $tteKode         = null;
+        $tteQrDataUri    = null;
+        $tteSignedAtWita = null;
+        $bsreLogoDataUri = null;
+
+        // BR-11: TTE Barcode hanya dihasilkan & ditampilkan apabila BA sudah resmi disahkan ('Selesai')
+        if ($isApproved) {
+            $ba = $this->tteService->ensureTteForApprovedBa($ba, $arsipDetail);
+            if (! empty($ba['tte_token'])) {
+                $tteVerifyUrl    = $this->tteService->getVerificationUrl($ba['tte_token']);
+                $tteKode         = $this->tteService->formatKodeTte($ba['tte_token']);
+                $tteQrDataUri    = $this->tteService->generateQrDataUri($tteVerifyUrl, 5);
+                $tteSignedAtWita = $this->tteService->formatWaktuWita($ba['tte_signed_at'] ?? ($ba['updated_at'] ?? null));
+                $bsreLogoDataUri = $this->tteService->getBsreLogoDataUri();
+            }
+        }
+
+        $kabidVerifiedAtWita = null;
+        if (in_array(($ba['status_persetujuan'] ?? ''), ['Draf_Pimpinan', 'Selesai'], true)) {
+            $kabidVerifiedAtWita = $this->tteService->formatWaktuWita($ba['kabid_verified_at'] ?? ($ba['updated_at'] ?? null));
+        }
+
+        $namaOpd   = trim((string) ($ba['nama_opd'] ?? '')) ?: 'Organisasi Perangkat Daerah';
+        $alamatOpd = trim((string) ($ba['alamat_opd'] ?? ''));
+        if ($alamatOpd === '') {
+            $alamatOpd = trim((string) ($settings['contact_address'] ?? 'Singaraja, Kabupaten Buleleng, Bali'));
+        }
+
+        $data = [
+            'ba'                       => $ba,
+            'arsip_detail'             => $arsipDetail,
+            'is_approved'              => $isApproved,
+            'nama_opd'                 => $namaOpd,
+            'alamat_opd'               => $alamatOpd,
+            'jabatan_pimpinan'         => $this->tteService->formatJabatanPimpinan($namaOpd),
+            'instansi_name'            => $settings['instansi_name'] ?? 'Pemerintah Kabupaten Buleleng',
+            'contact_address'          => $settings['contact_address'] ?? 'Singaraja, Kabupaten Buleleng, Bali',
+            'hari_ba'                  => $this->tteService->formatHariIndonesia($ba['tanggal_ba'] ?? null),
+            'tanggal_ba_id'            => $this->tteService->formatTanggalIndonesia($ba['tanggal_ba'] ?? null),
+            'tanggal_ba_terbilang'     => $this->tteService->formatTanggalTerbilang($ba['tanggal_ba'] ?? null),
+            'tanggal_spt_id'           => ! empty($ba['tanggal_spt']) ? $this->tteService->formatTanggalIndonesia($ba['tanggal_spt']) : '-',
+            'jumlah_arsip_terbilang'   => $this->tteService->terbilang(count($arsipDetail)),
+            'pelaksana_created_at_wita' => $this->tteService->formatWaktuWita($ba['created_at'] ?? null),
+            'kabid_verified_at_wita'   => $kabidVerifiedAtWita,
+            'tte_verify_url'           => $tteVerifyUrl,
+            'tte_kode'                 => $tteKode,
+            'tte_qr_data_uri'          => $tteQrDataUri,
+            'tte_signed_at_wita'       => $tteSignedAtWita,
+            'bsre_logo_data_uri'       => $bsreLogoDataUri,
+        ];
 
         $html = view('berita_acara/cetak_pdf', $data);
 
-        $dompdf = new Dompdf();
-        $dompdf->loadHtml($html);
+        $options = new Options();
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', false);
+        $options->set('defaultFont', 'Times-Roman');
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
@@ -538,5 +678,45 @@ class BeritaAcara extends BaseController
 
         $dompdf->stream("Berita_Acara_" . str_replace('/', '_', $ba['nomor_ba']) . ".pdf", ["Attachment" => 0]);
         exit();
+    }
+
+    /**
+     * Halaman verifikasi publik keaslian TTE Barcode Berita Acara (tanpa wajib login).
+     */
+    public function verifikasi(string $token)
+    {
+        $settings = (new WebsiteSettingModel())->getAllMap();
+        $ba       = $this->beritaAcaraModel->findByTteToken($token);
+        $isValid  = ($ba !== null && ($ba['status_persetujuan'] ?? '') === 'Selesai' && ! empty($ba['tte_token']));
+
+        if (! $isValid) {
+            return $this->response->setStatusCode(404)->setBody(view('berita_acara/verifikasi_publik', [
+                'is_valid' => false,
+                'token'    => $token,
+                'settings' => $settings,
+            ]));
+        }
+
+        $arsipDetail = $this->beritaAcaraDetailModel->getDetailArsipByBaId($ba['id_berita_acara']);
+        $ba          = $this->tteService->ensureTteForApprovedBa($ba, $arsipDetail);
+        $namaOpd     = trim((string) ($ba['nama_opd'] ?? '')) ?: 'Organisasi Perangkat Daerah';
+        $verifyUrl   = $this->tteService->getVerificationUrl($ba['tte_token']);
+
+        return view('berita_acara/verifikasi_publik', [
+            'is_valid'               => true,
+            'ba'                     => $ba,
+            'arsip_detail'           => $arsipDetail,
+            'settings'               => $settings,
+            'nama_opd'               => $namaOpd,
+            'alamat_opd'             => ! empty($ba['alamat_opd']) ? $ba['alamat_opd'] : ($settings['contact_address'] ?? 'Singaraja, Kabupaten Buleleng, Bali'),
+            'jabatan_pimpinan'       => $this->tteService->formatJabatanPimpinan($namaOpd),
+            'tanggal_ba_id'          => $this->tteService->formatTanggalIndonesia($ba['tanggal_ba'] ?? null),
+            'kabid_verified_at_wita' => $this->tteService->formatWaktuWita($ba['kabid_verified_at'] ?? ($ba['updated_at'] ?? null)),
+            'tte_signed_at_wita'     => $this->tteService->formatWaktuWita($ba['tte_signed_at'] ?? ($ba['updated_at'] ?? null)),
+            'tte_verify_url'         => $verifyUrl,
+            'tte_kode'               => $this->tteService->formatKodeTte($ba['tte_token']),
+            'tte_qr_data_uri'        => $this->tteService->generateQrDataUri($verifyUrl, 5),
+            'bsre_logo_data_uri'     => $this->tteService->getBsreLogoDataUri(),
+        ]);
     }
 }

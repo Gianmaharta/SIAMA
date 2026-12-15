@@ -772,6 +772,20 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/berita-acara/detail/{id}', summary: 'Detail Berita Acara', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman detail Berita Acara')])]
     public function baDetail(): void {}
 
+    #[OA\Get(
+        path: '/verifikasi-ba/{token}',
+        operationId: 'baVerifikasiPublik',
+        summary: 'Verifikasi Publik Keaslian TTE Barcode Berita Acara',
+        description: 'Endpoint publik (tanpa wajib login) untuk memvalidasi QR Barcode TTE Berita Acara Alih Media Arsip yang telah disahkan.',
+        tags: ['Berita Acara'],
+        parameters: [new OA\Parameter(name: 'token', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Dokumen Berita Acara sah dan terverifikasi secara elektronik'),
+            new OA\Response(response: 404, description: 'Token TTE tidak valid atau Berita Acara belum disahkan'),
+        ]
+    )]
+    public function baVerifikasiPublik(): void {}
+
     #[OA\Get(path: '/berita-acara/edit/{id}', summary: 'Form Edit Berita Acara (Arsiparis)', tags: ['Berita Acara'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman edit Berita Acara')])]
     public function baEdit(): void {}
 

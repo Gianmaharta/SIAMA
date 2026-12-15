@@ -23,9 +23,12 @@ class BeritaAcaraDetailModel extends BaseModel
     public function getDetailArsipByBaId($id_berita_acara)
     {
         $builder = $this->db->table('berita_acara_detail');
-        $builder->select('berita_acara_detail.*, arsip.*');
+        $builder->select('berita_acara_detail.*, arsip.*, kode_klasifikasi.kode as kode_klasifikasi, kode_klasifikasi.nama_klasifikasi, bidang.nama_bidang');
         $builder->join('arsip', 'arsip.id_arsip = berita_acara_detail.id_arsip');
+        $builder->join('kode_klasifikasi', 'kode_klasifikasi.id_kode_klasifikasi = arsip.id_kode_klasifikasi', 'left');
+        $builder->join('bidang', 'bidang.id_bidang = arsip.id_bidang', 'left');
         $builder->where('berita_acara_detail.id_berita_acara', $id_berita_acara);
+        $builder->orderBy('arsip.nomor_arsip', 'ASC');
         
         return $builder->get()->getResultArray();
     }
