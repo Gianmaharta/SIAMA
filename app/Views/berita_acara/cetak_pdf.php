@@ -215,16 +215,19 @@
             vertical-align: middle;
         }
         table.tte-box td.tte-qr-cell {
-            width: 90px;
+            width: 96px;
             text-align: center;
             border-right: 1px solid #cbd5e1;
             background-color: #ffffff;
+            padding: 4px;
         }
         table.tte-box td.tte-info-cell {
+            width: 294px;
             text-align: left;
             font-size: 8.3pt;
             line-height: 1.35;
             color: #0f172a;
+            padding: 6px 10px;
         }
         .tte-label-top {
             font-size: 8pt;
@@ -239,6 +242,49 @@
             font-weight: bold;
             color: #000000;
             margin-bottom: 2px;
+        }
+        table.tte-box-sm {
+            width: 98%;
+            margin: 5px auto 7px auto;
+            border: 1px solid #1e3a8a;
+            background-color: #f8fafc;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        table.tte-box-sm td {
+            padding: 4px 6px;
+            vertical-align: middle;
+        }
+        table.tte-box-sm td.tte-qr-cell-sm {
+            width: 34%;
+            text-align: center;
+            border-right: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            padding: 3px;
+        }
+        table.tte-box-sm td.tte-info-cell-sm {
+            width: 66%;
+            text-align: left;
+            font-size: 7.3pt;
+            line-height: 1.28;
+            color: #0f172a;
+            padding: 5px 7px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .tte-label-top-sm {
+            font-size: 6.9pt;
+            font-weight: bold;
+            color: #1e3a8a;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            margin-bottom: 2px;
+        }
+        .tte-signer-name-sm {
+            font-size: 8pt;
+            font-weight: bold;
+            color: #000000;
+            margin-bottom: 1px;
         }
         .doc-footer {
             position: fixed;
@@ -452,7 +498,22 @@
                         <strong>PIHAK KEDUA</strong><br>
                         Kepala Bidang<?= $bidangKabid !== '' ? ' ' . esc($bidangKabid) : '' ?>
                     </div>
-                    <?php if ($hasKabidVerif) : ?>
+                    <?php $kabidQr = $tte_qr_kabid_data_uri ?? $tte_qr_data_uri ?? null; ?>
+                    <?php if ($isApproved && ! empty($kabidQr)) : ?>
+                        <table class="tte-box-sm">
+                            <tr>
+                                <td class="tte-qr-cell-sm">
+                                    <img src="<?= $kabidQr ?>" alt="QR Code TTE Kepala Bidang" style="width: 76px; height: 76px; display: block; margin: 0 auto;">
+                                </td>
+                                <td class="tte-info-cell-sm">
+                                    <div class="tte-label-top-sm">Ditandatangani Secara Elektronik</div>
+                                    <div class="tte-signer-name-sm"><?= esc($ba['nama_kabid'] ?? 'Kepala Bidang') ?></div>
+                                    <div>Kepala Bidang<?= $bidangKabid !== '' ? ' ' . esc($bidangKabid) : '' ?></div>
+                                    <div>Waktu: <?= esc(! empty($kabid_verified_at_wita) ? $kabid_verified_at_wita : ($tte_signed_at_wita ?? '-')) ?></div>
+                                </td>
+                            </tr>
+                        </table>
+                    <?php elseif ($hasKabidVerif) : ?>
                         <div class="ttd-verified-note">
                             Diverifikasi secara elektronik melalui SIAMA<br>
                             <?= ! empty($kabid_verified_at_wita) ? esc($kabid_verified_at_wita) : '-' ?>
@@ -469,10 +530,27 @@
                         <strong>PIHAK PERTAMA</strong><br>
                         Pelaksana / Arsiparis
                     </div>
-                    <div class="ttd-verified-note">
-                        Diajukan melalui SIAMA<br>
-                        <?= ! empty($pelaksana_created_at_wita) ? esc($pelaksana_created_at_wita) : '-' ?>
-                    </div>
+                    <?php $pelaksanaQr = $tte_qr_pelaksana_data_uri ?? $tte_qr_data_uri ?? null; ?>
+                    <?php if ($isApproved && ! empty($pelaksanaQr)) : ?>
+                        <table class="tte-box-sm">
+                            <tr>
+                                <td class="tte-qr-cell-sm">
+                                    <img src="<?= $pelaksanaQr ?>" alt="QR Code TTE Pelaksana" style="width: 76px; height: 76px; display: block; margin: 0 auto;">
+                                </td>
+                                <td class="tte-info-cell-sm">
+                                    <div class="tte-label-top-sm">Ditandatangani Secara Elektronik</div>
+                                    <div class="tte-signer-name-sm"><?= esc($ba['nama_pelaksana'] ?? '-') ?></div>
+                                    <div>Pelaksana / Arsiparis</div>
+                                    <div>Waktu: <?= esc(! empty($pelaksana_created_at_wita) ? $pelaksana_created_at_wita : ($tte_signed_at_wita ?? '-')) ?></div>
+                                </td>
+                            </tr>
+                        </table>
+                    <?php else : ?>
+                        <div class="ttd-verified-note">
+                            Diajukan melalui SIAMA<br>
+                            <?= ! empty($pelaksana_created_at_wita) ? esc($pelaksana_created_at_wita) : '-' ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="ttd-nama"><?= esc($ba['nama_pelaksana'] ?? '-') ?></div>
                 </td>
             </tr>
@@ -490,14 +568,13 @@
                 <table class="tte-box">
                     <tr>
                         <td class="tte-qr-cell">
-                            <img src="<?= $tte_qr_data_uri ?>" alt="QR Code TTE Berita Acara" style="width: 82px; height: 82px; display: block; margin: 0 auto;">
+                            <img src="<?= $tte_qr_data_uri ?>" alt="QR Code TTE Berita Acara" style="width: 88px; height: 88px; display: block; margin: 0 auto;">
                         </td>
                         <td class="tte-info-cell">
                             <div class="tte-label-top">Ditandatangani Secara Elektronik</div>
                             <div class="tte-signer-name"><?= esc($ba['nama_pimpinan'] ?? 'Pimpinan OPD') ?></div>
                             <div><?= esc($jabatanPim) ?></div>
                             <div>Waktu TTE: <?= esc($tte_signed_at_wita ?? '-') ?></div>
-                            <div>Kode TTE: <strong><?= esc($tte_kode ?? '-') ?></strong></div>
                             <div>SHA-256: <?= esc(substr((string) ($ba['tte_hash'] ?? ''), 0, 24)) ?>...</div>
                         </td>
                     </tr>

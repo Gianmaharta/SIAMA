@@ -87,26 +87,42 @@
                         </table>
                     </div>
 
+                    <?php $hl = $highlighted_pihak ?? ''; ?>
                     <div class="verify-card p-4 mb-4">
                         <h2 class="h6 fw-bold text-primary mb-3"><i class="bi bi-people-fill me-2"></i>Pejabat Penandatangan &amp; Verifikator</h2>
                         <div class="row g-3">
                             <div class="col-12 col-md-4">
-                                <div class="p-3 rounded-3 bg-light border h-100">
-                                    <div class="small text-secondary mb-1">1. Pelaksana / Arsiparis</div>
+                                <div class="p-3 rounded-3 h-100 <?= $hl === 'pelaksana' ? 'bg-primary-subtle border border-primary border-2' : 'bg-light border' ?>">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="small text-secondary">1. Pelaksana / Arsiparis</span>
+                                        <?php if ($hl === 'pelaksana') : ?>
+                                            <span class="badge bg-primary" style="font-size: 10px;">QR Dipindai</span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div class="fw-semibold"><?= esc($ba['nama_pelaksana'] ?? '-') ?></div>
-                                    <div class="small text-muted mt-1">Status: Diajukan</div>
+                                    <div class="small text-muted mt-1">Status: Diajukan &amp; TTE</div>
                                 </div>
                             </div>
                             <div class="col-12 col-md-4">
-                                <div class="p-3 rounded-3 bg-light border h-100">
-                                    <div class="small text-secondary mb-1">2. Pemeriksa / Kepala Bidang</div>
+                                <div class="p-3 rounded-3 h-100 <?= $hl === 'kabid' ? 'bg-primary-subtle border border-primary border-2' : 'bg-light border' ?>">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="small text-secondary">2. Pemeriksa / Kepala Bidang</span>
+                                        <?php if ($hl === 'kabid') : ?>
+                                            <span class="badge bg-primary" style="font-size: 10px;">QR Dipindai</span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div class="fw-semibold"><?= esc($ba['nama_kabid'] ?? '-') ?></div>
                                     <div class="small text-success mt-1">Disetujui: <?= esc($kabid_verified_at_wita ?? '-') ?></div>
                                 </div>
                             </div>
                             <div class="col-12 col-md-4">
-                                <div class="p-3 rounded-3 bg-success-subtle border border-success-subtle h-100">
-                                    <div class="small text-success-emphasis mb-1">3. Pengesah (TTE)</div>
+                                <div class="p-3 rounded-3 h-100 <?= $hl === 'pimpinan' ? 'bg-success-subtle border border-success border-2' : 'bg-success-subtle border border-success-subtle' ?>">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="small text-success-emphasis">3. Pengesah (TTE)</span>
+                                        <?php if ($hl === 'pimpinan') : ?>
+                                            <span class="badge bg-success" style="font-size: 10px;">QR Dipindai</span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div class="fw-semibold text-dark"><?= esc($ba['nama_pimpinan'] ?? '-') ?></div>
                                     <div class="small text-dark"><?= esc($jabatan_pimpinan ?? '-') ?></div>
                                     <div class="small text-success mt-1">Disahkan: <?= esc($tte_signed_at_wita ?? '-') ?></div>

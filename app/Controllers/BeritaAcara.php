@@ -608,21 +608,25 @@ class BeritaAcara extends BaseController
         $settings    = (new WebsiteSettingModel())->getAllMap();
         $isApproved  = (($ba['status_persetujuan'] ?? '') === 'Selesai');
 
-        $tteVerifyUrl    = null;
-        $tteKode         = null;
-        $tteQrDataUri    = null;
-        $tteSignedAtWita = null;
-        $bsreLogoDataUri = null;
+        $tteVerifyUrl          = null;
+        $tteKode               = null;
+        $tteQrDataUri          = null;
+        $tteQrPelaksanaDataUri = null;
+        $tteQrKabidDataUri     = null;
+        $tteSignedAtWita       = null;
+        $bsreLogoDataUri       = null;
 
         // BR-11: TTE Barcode hanya dihasilkan & ditampilkan apabila BA sudah resmi disahkan ('Selesai')
         if ($isApproved) {
             $ba = $this->tteService->ensureTteForApprovedBa($ba, $arsipDetail);
             if (! empty($ba['tte_token'])) {
-                $tteVerifyUrl    = $this->tteService->getVerificationUrl($ba['tte_token']);
-                $tteKode         = $this->tteService->formatKodeTte($ba['tte_token']);
-                $tteQrDataUri    = $this->tteService->generateQrDataUri($tteVerifyUrl, 5);
-                $tteSignedAtWita = $this->tteService->formatWaktuWita($ba['tte_signed_at'] ?? ($ba['updated_at'] ?? null));
-                $bsreLogoDataUri = $this->tteService->getBsreLogoDataUri();
+                $tteVerifyUrl          = $this->tteService->getVerificationUrl($ba['tte_token']);
+                $tteKode               = $this->tteService->formatKodeTte($ba['tte_token']);
+                $tteQrDataUri          = $this->tteService->generateQrDataUri($tteVerifyUrl, 5);
+                $tteQrPelaksanaDataUri = $this->tteService->generateQrDataUri($tteVerifyUrl . '?pihak=pelaksana', 4);
+                $tteQrKabidDataUri     = $this->tteService->generateQrDataUri($tteVerifyUrl . '?pihak=kabid', 4);
+                $tteSignedAtWita       = $this->tteService->formatWaktuWita($ba['tte_signed_at'] ?? ($ba['updated_at'] ?? null));
+                $bsreLogoDataUri       = $this->tteService->getBsreLogoDataUri();
             }
         }
 
@@ -653,11 +657,13 @@ class BeritaAcara extends BaseController
             'jumlah_arsip_terbilang'   => $this->tteService->terbilang(count($arsipDetail)),
             'pelaksana_created_at_wita' => $this->tteService->formatWaktuWita($ba['created_at'] ?? null),
             'kabid_verified_at_wita'   => $kabidVerifiedAtWita,
-            'tte_verify_url'           => $tteVerifyUrl,
-            'tte_kode'                 => $tteKode,
-            'tte_qr_data_uri'          => $tteQrDataUri,
-            'tte_signed_at_wita'       => $tteSignedAtWita,
-            'bsre_logo_data_uri'       => $bsreLogoDataUri,
+            'tte_verify_url'            => $tteVerifyUrl,
+            'tte_kode'                  => $tteKode,
+            'tte_qr_data_uri'           => $tteQrDataUri,
+            'tte_qr_pelaksana_data_uri' => $tteQrPelaksanaDataUri,
+            'tte_qr_kabid_data_uri'     => $tteQrKabidDataUri,
+            'tte_signed_at_wita'        => $tteSignedAtWita,
+            'bsre_logo_data_uri'        => $bsreLogoDataUri,
         ];
 
         $html = view('berita_acara/cetak_pdf', $data);
@@ -702,8 +708,12 @@ class BeritaAcara extends BaseController
         $namaOpd     = trim((string) ($ba['nama_opd'] ?? '')) ?: 'Organisasi Perangkat Daerah';
         $verifyUrl   = $this->tteService->getVerificationUrl($ba['tte_token']);
 
+        $rawPihak         = strtolower(trim((string) $this->request->getGet('pihak')));
+        $highlightedPihak = in_array($rawPihak, ['pelaksana', 'kabid', 'pimpinan'], true) ? $rawPihak : '';
+
         return view('berita_acara/verifikasi_publik', [
             'is_valid'               => true,
+            'highlighted_pihak'      => $highlightedPihak,
             'ba'                     => $ba,
             'arsip_detail'           => $arsipDetail,
             'settings'               => $settings,

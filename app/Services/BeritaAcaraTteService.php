@@ -108,7 +108,7 @@ class BeritaAcaraTteService
             'outputInterface' => QRGdImagePNG::class,
             'eccLevel'        => EccLevel::M,
             'scale'           => max(2, min(12, $scale)),
-            'quietzoneSize'   => 2,
+            'quietzoneSize'   => 1,
             'outputBase64'    => true,
         ]);
 

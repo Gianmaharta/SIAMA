@@ -231,6 +231,15 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
         $invalidRes = $this->withSession([])->get('/verifikasi-ba/token-palsu-tidak-ada');
         $invalidRes->assertStatus(404);
         $this->assertStringContainsString('Dokumen Tidak Valid', $invalidRes->getBody());
+
+        // Highlight pihak saat QR Pelaksana atau Kabid dipindai
+        $kabidPublicRes = $this->withSession([])->get('/verifikasi-ba/' . $updatedBa['tte_token'] . '?pihak=kabid');
+        $kabidPublicRes->assertOK();
+        $this->assertStringContainsString('QR Dipindai', $kabidPublicRes->getBody());
+
+        $pelaksanaPublicRes = $this->withSession([])->get('/verifikasi-ba/' . $updatedBa['tte_token'] . '?pihak=pelaksana');
+        $pelaksanaPublicRes->assertOK();
+        $this->assertStringContainsString('QR Dipindai', $pelaksanaPublicRes->getBody());
     }
 
     public function testDynamicOpdHeaderInOfficialBeritaAcaraTemplateForMultipleOpds(): void
@@ -271,6 +280,8 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
             'tte_verify_url'            => $tteService->getVerificationUrl($baData['tte_token']),
             'tte_kode'                  => $tteService->formatKodeTte($baData['tte_token']),
             'tte_qr_data_uri'           => $tteService->generateQrDataUri($tteService->getVerificationUrl($baData['tte_token'])),
+            'tte_qr_pelaksana_data_uri' => $tteService->generateQrDataUri($tteService->getVerificationUrl($baData['tte_token']) . '?pihak=pelaksana', 4),
+            'tte_qr_kabid_data_uri'     => $tteService->generateQrDataUri($tteService->getVerificationUrl($baData['tte_token']) . '?pihak=kabid', 4),
             'tte_signed_at_wita'        => $tteService->formatWaktuWita($baData['tte_signed_at']),
             'bsre_logo_data_uri'        => $tteService->getBsreLogoDataUri(),
         ]);
@@ -279,6 +290,12 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
         $this->assertStringContainsString('Jl. Ngurah Rai No. 1 Singaraja', $html);
         $this->assertStringContainsString('Kepala Badan Pengelolaan Keuangan dan Pendapatan Daerah', $html);
         $this->assertStringContainsString('Ditandatangani Secara Elektronik', $html);
+        $this->assertStringContainsString('QR Code TTE Pelaksana', $html);
+        $this->assertStringContainsString('QR Code TTE Kepala Bidang', $html);
+        $this->assertStringContainsString('QR Code TTE Berita Acara', $html);
+        $this->assertStringNotContainsString('Kode TTE:', $html);
+        $this->assertStringNotContainsString('-P1', $html);
+        $this->assertStringNotContainsString('-P2', $html);
         $this->assertStringContainsString('data:image/png;base64,', $html);
     }
 }
