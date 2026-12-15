@@ -7,6 +7,8 @@ use App\Models\SptModel;
 use App\Models\SptPelaksanaModel; // TODO: Can be removed later
 use App\Models\UserModel;
 use App\Models\SptAssignmentModel;
+use App\Models\WebsiteSettingModel;
+use App\Services\BeritaAcaraTteService;
 use App\Services\SptPdfGeneratorService;
 
 class Spt extends BaseController
@@ -236,6 +238,7 @@ class Spt extends BaseController
         }
 
         $id_spt = function_exists('generate_uuidv4') ? generate_uuidv4() : vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex(random_bytes(16)), 4));
+        $now    = date('Y-m-d H:i:s');
 
         // Data Utama SPT
         $sptData = [
@@ -252,9 +255,12 @@ class Spt extends BaseController
             'id_pimpinan'      => $session->get('user_id'), // Yang menerbitkan
             'id_kabid_tujuan'  => $targetKabid['id_user'],
             'file_spt'         => null,
-            'created_at'       => date('Y-m-d H:i:s'),
-            'updated_at'       => date('Y-m-d H:i:s')
+            'created_at'       => $now,
+            'updated_at'       => $now
         ];
+
+        $tteMeta  = $this->sptPdfGenerator->generateTteMetadata($sptData, $now);
+        $sptData  = array_merge($sptData, $tteMeta);
 
         $uploadDir       = FCPATH . 'uploads/spt';
         $modeDokumen     = strtolower(trim((string) ($this->request->getPost('mode_dokumen') ?? '')));
@@ -377,10 +383,18 @@ class Spt extends BaseController
         $builder->join('users as assigner', 'assigner.id_user = spt_assignments.assigned_by', 'left');
         $builder->where('spt_assignments.id_spt', $id);
         
+        $data['spt'] = $this->sptPdfGenerator->ensureTteForSpt($data['spt']);
+        $tteService = new BeritaAcaraTteService($db);
+
         $data['pelaksana_list']  = $builder->get()->getResultArray();
         $data['user_role']       = $session->get('nama_role');
         $data['can_kabid_assign'] = in_array($data['user_role'], ['Kepala_Bidang', 'Kepala Bidang', 'Kabid'], true)
             && $this->canKabidAccessSpt($data['spt'], $session->get('user_id'), $session->get('id_bidang'), $session->get('id_opd'));
+        $data['tte_verify_url']     = ! empty($data['spt']['tte_token']) ? $this->sptPdfGenerator->getVerificationUrl($data['spt']['tte_token']) : null;
+        $data['tte_kode']           = $this->sptPdfGenerator->formatKodeTte($data['spt']['tte_token'] ?? null);
+        $data['tte_qr_data_uri']    = $data['tte_verify_url'] ? $tteService->generateQrDataUri($data['tte_verify_url'], 5) : null;
+        $data['tte_signed_at_wita'] = $tteService->formatWaktuWita($data['spt']['tte_signed_at'] ?? ($data['spt']['created_at'] ?? null));
+        $data['bsre_logo_data_uri'] = $tteService->getBsreLogoDataUri();
 
         return view('spt/detail', $data);
     }
@@ -388,9 +402,9 @@ class Spt extends BaseController
     public function delete($id)
     {
         $session = session();
-        
+
         // Proteksi: Hanya Pimpinan yang boleh
-        if ($session->get('nama_role') !== 'Pimpinan') {
+        if (!in_array($session->get('nama_role'), ['Pimpinan', 'Kepala_Dinas', 'Kepala Dinas'], true)) {
             return redirect()->to('/spt')->with('error', 'Akses ditolak. Hanya Pimpinan yang dapat menghapus SPT.');
         }
 
@@ -401,25 +415,62 @@ class Spt extends BaseController
         }
 
         // Pastikan pimpinan hanya bisa hapus SPT di OPD-nya
-        if ($spt['id_opd'] != $session->get('id_opd')) {
+        if (($spt['id_opd'] ?? null) !== $session->get('id_opd')) {
             return redirect()->to('/spt')->with('error', 'Anda tidak berhak menghapus SPT dari OPD lain.');
         }
 
-        // 1. Hapus file fisik PDF jika ada
-        if (!empty($spt['file_spt'])) {
-            $filePath = FCPATH . 'uploads/spt/' . $spt['file_spt'];
-            if (file_exists($filePath)) {
-                unlink($filePath);
+        $db = \Config\Database::connect();
+
+        // Pengaman integritas: cegah penghapusan jika SPT sudah terhubung ke arsip atau berita acara
+        if ($db->tableExists('arsip')) {
+            $arsipCount = $db->table('arsip')->where('id_spt', $id)->countAllResults();
+            if ($arsipCount > 0) {
+                return redirect()->to('/spt')->with('error', 'SPT tidak dapat dihapus karena sudah terhubung dengan ' . $arsipCount . ' arsip digital.');
             }
         }
 
-        // 2. Hapus data pelaksana di tabel pivot
-        $this->sptPelaksanaModel->where('id_spt', $id)->delete();
+        if ($db->tableExists('berita_acara')) {
+            $baCount = $db->table('berita_acara')->where('id_spt', $id)->countAllResults();
+            if ($baCount > 0) {
+                return redirect()->to('/spt')->with('error', 'SPT tidak dapat dihapus karena sudah dijadikan dasar Berita Acara.');
+            }
+        }
 
-        // 3. Hapus data utama SPT
-        $this->sptModel->delete($id);
+        $db->transBegin();
 
-        log_activity('SPT', 'DELETE', 'Menghapus Surat Perintah Tugas: ' . $spt['nomor_spt']);
+        try {
+            if ($db->tableExists('spt_assignments')) {
+                $db->table('spt_assignments')->where('id_spt', $id)->delete();
+            }
+
+            if ($db->tableExists('spt_pelaksana')) {
+                $this->sptPelaksanaModel->where('id_spt', $id)->delete();
+            }
+
+            if ($db->tableExists('notifications')) {
+                $db->table('notifications')
+                    ->where('reference_id', $id)
+                    ->where('reference_type', 'spt')
+                    ->delete();
+            }
+
+            $this->sptModel->delete($id);
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            log_message('error', 'Gagal menghapus SPT: ' . $e->getMessage());
+            return redirect()->to('/spt')->with('error', 'Terjadi kesalahan saat menghapus data SPT.');
+        }
+
+        // Hapus file fisik PDF setelah transaksi database berhasil commit
+        if (!empty($spt['file_spt'])) {
+            $filePath = FCPATH . 'uploads/spt/' . basename((string) $spt['file_spt']);
+            if (is_file($filePath)) {
+                @unlink($filePath);
+            }
+        }
+
+        log_activity('SPT', 'DELETE', 'Menghapus Surat Perintah Tugas: ' . ($spt['nomor_spt'] ?? $id));
 
         return redirect()->to('/spt')->with('success', 'Data SPT dan file PDF lampirannya berhasil dihapus.');
     }
@@ -697,5 +748,59 @@ class Spt extends BaseController
             ->setHeader('Content-Disposition', 'inline; filename="' . $safeFilename . '"')
             ->setHeader('Content-Length', (string) filesize($filePath))
             ->setBody(file_get_contents($filePath));
+    }
+
+    /**
+     * Halaman verifikasi publik keaslian TTE Barcode Surat Perintah Tugas (tanpa wajib login).
+     */
+    public function verifikasi(string $token)
+    {
+        $settings = (new WebsiteSettingModel())->getAllMap();
+        $spt      = $this->sptModel->findByTteToken($token);
+
+        if (! $spt || empty($spt['tte_token'])) {
+            return $this->response->setStatusCode(404)->setBody(view('spt/verifikasi_publik', [
+                'is_valid' => false,
+                'token'    => $token,
+                'settings' => $settings,
+            ]));
+        }
+
+        $db         = \Config\Database::connect();
+        $tteService = new BeritaAcaraTteService($db);
+        $spt        = $this->sptPdfGenerator->ensureTteForSpt($spt);
+
+        $pelaksanaList = [];
+        if ($db->tableExists('spt_assignments')) {
+            $pelaksanaList = $db->table('spt_assignments')
+                ->select('users.nama, users.email, bidang.nama_bidang, spt_assignments.status')
+                ->join('users', 'users.id_user = spt_assignments.id_user')
+                ->join('bidang', 'bidang.id_bidang = users.id_bidang', 'left')
+                ->where('spt_assignments.id_spt', $spt['id_spt'])
+                ->orderBy('spt_assignments.created_at', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+
+        $namaOpd   = trim((string) ($spt['nama_opd'] ?? '')) ?: 'Organisasi Perangkat Daerah';
+        $verifyUrl = $this->sptPdfGenerator->getVerificationUrl($spt['tte_token']);
+
+        return view('spt/verifikasi_publik', [
+            'is_valid'           => true,
+            'spt'                => $spt,
+            'pelaksana_list'     => $pelaksanaList,
+            'settings'           => $settings,
+            'nama_opd'           => $namaOpd,
+            'alamat_opd'         => ! empty($spt['alamat_opd']) ? $spt['alamat_opd'] : ($settings['contact_address'] ?? 'Singaraja, Kabupaten Buleleng, Bali'),
+            'jabatan_pimpinan'   => $tteService->formatJabatanPimpinan($namaOpd),
+            'tanggal_spt_id'     => $this->sptPdfGenerator->formatTanggalIndonesia($spt['tanggal_spt'] ?? null),
+            'tanggal_mulai_id'   => $this->sptPdfGenerator->formatTanggalIndonesia($spt['tanggal_mulai'] ?? null),
+            'tanggal_selesai_id' => $this->sptPdfGenerator->formatTanggalIndonesia($spt['tanggal_selesai'] ?? null),
+            'tte_signed_at_wita' => $tteService->formatWaktuWita($spt['tte_signed_at'] ?? ($spt['created_at'] ?? null)),
+            'tte_verify_url'     => $verifyUrl,
+            'tte_kode'           => $this->sptPdfGenerator->formatKodeTte($spt['tte_token']),
+            'tte_qr_data_uri'    => $tteService->generateQrDataUri($verifyUrl, 5),
+            'bsre_logo_data_uri' => $tteService->getBsreLogoDataUri(),
+        ]);
     }
 }

@@ -223,6 +223,12 @@
 <!-- Modal Overlay: Terbitkan SPT -->
 <?= $this->include('spt/modal_terbitkan') ?>
 
+<?php if (in_array($user_role ?? '', ['Pimpinan', 'Kepala_Dinas', 'Kepala Dinas'], true)) : ?>
+    <form id="formDeleteSpt" method="POST" action="" class="d-none">
+        <?= csrf_field() ?>
+    </form>
+<?php endif; ?>
+
 <!-- Modal PDF Viewer Bootstrap 5 -->
 <div class="modal fade" id="modalPdfViewerIndex" tabindex="-1" aria-labelledby="modalPdfViewerIndexLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered" style="height: 90vh;">
@@ -260,6 +266,31 @@ function viewSptPdf(nomorSpt, fileUrl) {
     const modalElement = document.getElementById('modalPdfViewerIndex');
     const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
     modal.show();
+}
+
+function confirmDeleteSpt(idSpt, nomorSpt) {
+    const form = document.getElementById('formDeleteSpt');
+    if (!form) return;
+
+    const actionUrl = "<?= base_url('/spt/delete') ?>/" + encodeURIComponent(idSpt);
+    const submitDelete = function() {
+        form.action = actionUrl;
+        form.submit();
+    };
+
+    if (typeof SiamaSwal !== 'undefined' && typeof SiamaSwal.confirmDelete === 'function') {
+        SiamaSwal.confirmDelete({
+            title: 'Hapus SPT?',
+            text: `Apakah Anda yakin ingin menghapus SPT "${nomorSpt}" beserta file PDF lampirannya? Tindakan ini tidak dapat dibatalkan.`,
+            confirmButtonText: 'Ya, Hapus SPT'
+        }).then(function(result) {
+            if (result && result.isConfirmed) {
+                submitDelete();
+            }
+        });
+    } else if (confirm(`Apakah Anda yakin ingin menghapus SPT "${nomorSpt}"?`)) {
+        submitDelete();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -604,6 +635,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const statusPenugasanLower = String(row.status_penugasan || '').trim().toLowerCase();
             const isBelumDitugaskan = !statusPenugasanLower || statusPenugasanLower === 'belum_ditugaskan' || statusPenugasanLower === 'pending';
             const canAssign = ['Kepala_Bidang', 'Kepala Bidang', 'Kabid'].includes(currentUserRole);
+            const canDelete = ['Pimpinan', 'Kepala_Dinas', 'Kepala Dinas'].includes(currentUserRole);
 
             if (isArsiparis) {
                 // Tampilan Baris Khusus Role Arsiparis (Halaman Tugas Alih Media)
@@ -645,6 +677,21 @@ document.addEventListener('DOMContentLoaded', function() {
                                 data-bs-title="Lihat Dokumen SPT"
                                 aria-label="Lihat Dokumen SPT">
                             <i class="bi bi-file-earmark-pdf"></i>
+                        </button>
+                    `;
+                }
+                if (canDelete) {
+                    const safeIdSpt = String(row.id_spt || '').replace(/'/g, "\\'");
+                    const safeNomorDel = escapeHtml(row.nomor_spt || 'SPT').replace(/'/g, "\\'");
+                    actionHtml += `
+                        <button type="button"
+                                class="spt-action-btn spt-btn-delete spt-icon-only"
+                                onclick="confirmDeleteSpt('${safeIdSpt}', '${safeNomorDel}')"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                data-bs-title="Hapus SPT"
+                                aria-label="Hapus SPT">
+                            <i class="bi bi-trash3"></i>
                         </button>
                     `;
                 }
@@ -723,6 +770,21 @@ document.addEventListener('DOMContentLoaded', function() {
                                 data-bs-title="Lihat Dokumen SPT"
                                 aria-label="Lihat Dokumen SPT">
                             <i class="bi bi-file-earmark-pdf"></i>
+                        </button>
+                    `;
+                }
+                if (canDelete) {
+                    const safeIdSpt = String(row.id_spt || '').replace(/'/g, "\\'");
+                    const safeNomorDel = escapeHtml(row.nomor_spt || 'SPT').replace(/'/g, "\\'");
+                    actionHtml += `
+                        <button type="button"
+                                class="spt-action-btn spt-btn-delete spt-icon-only"
+                                onclick="confirmDeleteSpt('${safeIdSpt}', '${safeNomorDel}')"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                data-bs-title="Hapus SPT"
+                                aria-label="Hapus SPT">
+                            <i class="bi bi-trash3"></i>
                         </button>
                     `;
                 }

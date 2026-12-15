@@ -129,10 +129,10 @@
             border-collapse: collapse;
         }
         table.ttd-table td.ttd-spacer {
-            width: 52%;
+            width: 38%;
         }
         table.ttd-table td.ttd-box {
-            width: 48%;
+            width: 62%;
             vertical-align: top;
             text-align: left;
         }
@@ -157,16 +157,65 @@
             font-weight: bold;
             text-decoration: underline;
         }
+        table.tte-box {
+            width: 100%;
+            margin: 6px 0 6px 0;
+            border: 1px solid #1e3a8a;
+            background-color: #f8fafc;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        table.tte-box td {
+            vertical-align: middle;
+        }
+        table.tte-box td.tte-qr-cell {
+            width: 34%;
+            text-align: center;
+            border-right: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            padding: 3px;
+        }
+        table.tte-box td.tte-info-cell {
+            width: 66%;
+            text-align: left;
+            font-size: 8.2pt;
+            line-height: 1.35;
+            color: #0f172a;
+            padding: 6px 8px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .tte-label-top {
+            font-size: 7.8pt;
+            font-weight: bold;
+            color: #1e3a8a;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 2px;
+        }
+        .tte-signer-name {
+            font-size: 9.2pt;
+            font-weight: bold;
+            color: #000000;
+            margin-bottom: 2px;
+        }
         .doc-footer {
             position: fixed;
-            bottom: -1.1cm;
+            bottom: -1.15cm;
             left: 0;
             right: 0;
-            font-size: 8.5pt;
-            color: #555555;
-            border-top: 1px solid #cccccc;
+            font-size: 8pt;
+            color: #334155;
+            border-top: 1px solid #94a3b8;
             padding-top: 4px;
-            text-align: center;
+        }
+        table.footer-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table.footer-table td {
+            vertical-align: middle;
+            padding: 0;
         }
     </style>
 </head>
@@ -179,9 +228,9 @@
             $alamatOpd = trim((string) ($contact_address ?? 'Singaraja, Kabupaten Buleleng, Bali'));
         }
 
-        $jabatanPimpinan = stripos($namaOpd, 'Kepala') === 0
-            ? 'Pimpinan / ' . $namaOpd
-            : 'Pimpinan / Kepala ' . $namaOpd;
+        $jabatanPimpinan = ! empty($jabatan_pimpinan)
+            ? $jabatan_pimpinan
+            : (stripos($namaOpd, 'Kepala') === 0 ? $namaOpd : 'Kepala ' . $namaOpd);
     ?>
 
     <div class="kop-wrapper">
@@ -305,7 +354,23 @@
                         </tr>
                     </table>
                     <div class="ttd-jabatan"><?= esc($jabatanPimpinan) ?>,</div>
-                    <div class="ttd-space"></div>
+                    <?php if (! empty($tte_qr_data_uri)) : ?>
+                        <table class="tte-box">
+                            <tr>
+                                <td class="tte-qr-cell">
+                                    <img src="<?= $tte_qr_data_uri ?>" alt="QR Code TTE SPT" style="width: 96px; height: 96px; display: block; margin: 0 auto;">
+                                </td>
+                                <td class="tte-info-cell">
+                                    <div class="tte-label-top">Ditandatangani Secara Elektronik</div>
+                                    <div class="tte-signer-name"><?= esc($pimpinan['nama'] ?? 'Pimpinan OPD') ?></div>
+                                    <div><?= esc($jabatanPimpinan) ?></div>
+                                    <div>Waktu TTE: <?= esc($tte_signed_at_wita ?? '-') ?></div>
+                                </td>
+                            </tr>
+                        </table>
+                    <?php else : ?>
+                        <div class="ttd-space"></div>
+                    <?php endif; ?>
                     <div class="ttd-nama"><?= esc($pimpinan['nama'] ?? 'Pimpinan OPD') ?></div>
                 </td>
             </tr>
@@ -313,7 +378,25 @@
     </div>
 
     <div class="doc-footer">
-        Dokumen Surat Perintah Tugas ini dihasilkan secara otomatis oleh SIAMA (<?= esc($spt['nomor_spt'] ?? '-') ?> | Ref: <?= esc(substr((string) ($spt['id_spt'] ?? ''), 0, 8)) ?>)
+        <?php if (! empty($tte_verify_url)) : ?>
+            <table class="footer-table">
+                <tr>
+                    <?php if (! empty($bsre_logo_data_uri)) : ?>
+                        <td style="width: 110px; padding-right: 8px;">
+                            <img src="<?= $bsre_logo_data_uri ?>" alt="BSrE" style="height: 22px; width: auto;">
+                        </td>
+                    <?php endif; ?>
+                    <td style="text-align: left; line-height: 1.3;">
+                        Dokumen Surat Perintah Tugas ini telah ditandatangani secara elektronik melalui SIAMA <?= esc($namaInstansi) ?>.
+                        Verifikasi keaslian: <strong><?= esc($tte_verify_url) ?></strong>
+                    </td>
+                </tr>
+            </table>
+        <?php else : ?>
+            <div style="text-align: center;">
+                Dokumen Surat Perintah Tugas ini dihasilkan secara otomatis oleh SIAMA (<?= esc($spt['nomor_spt'] ?? '-') ?> | Ref: <?= esc(substr((string) ($spt['id_spt'] ?? ''), 0, 8)) ?>)
+            </div>
+        <?php endif; ?>
     </div>
 </body>
 </html>

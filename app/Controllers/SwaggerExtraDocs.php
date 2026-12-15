@@ -943,6 +943,20 @@ class SwaggerExtraDocs
     #[OA\Get(path: '/spt/detail/{id}', summary: 'Detail SPT', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Halaman detail SPT')])]
     public function sptDetail(): void {}
 
+    #[OA\Get(
+        path: '/verifikasi-spt/{token}',
+        operationId: 'sptVerifikasiPublik',
+        summary: 'Verifikasi Publik Keaslian TTE Barcode SPT',
+        description: 'Endpoint publik (tanpa wajib login) untuk memvalidasi QR Barcode TTE Surat Perintah Tugas (SPT) yang diterbitkan oleh Pimpinan OPD.',
+        tags: ['Surat Perintah Tugas (SPT)'],
+        parameters: [new OA\Parameter(name: 'token', in: 'path', required: true, schema: new OA\Schema(type: 'string'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Dokumen SPT sah dan terverifikasi secara elektronik'),
+            new OA\Response(response: 404, description: 'Token TTE SPT tidak valid atau tidak ditemukan'),
+        ]
+    )]
+    public function sptVerifikasiPublik(): void {}
+
     #[OA\Get(path: '/spt/cetak/{id}', operationId: 'sptCetak', summary: 'Cetak / Stream PDF SPT Resmi Versi Sistem', tags: ['Surat Perintah Tugas (SPT)'], security: [['sessionAuth' => []]], parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Stream PDF SPT resmi')])]
     public function sptCetak(): void {}
 

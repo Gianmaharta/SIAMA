@@ -33,6 +33,9 @@ class SptModel extends BaseModel
         'status_penugasan',
         'id_pimpinan',
         'id_kabid_tujuan',
+        'tte_token',
+        'tte_hash',
+        'tte_signed_at',
         'file_spt',
         'created_by',
         'updated_by',
@@ -145,5 +148,23 @@ class SptModel extends BaseModel
         return $this->join('spt_assignments', 'spt.id_spt = spt_assignments.id_spt')
                     ->where('spt_assignments.id_user', $id_user)
                     ->countAllResults();
+    }
+
+    public function findByTteToken(string $token): ?array
+    {
+        $cleanToken = trim($token);
+        if ($cleanToken === '') {
+            return null;
+        }
+
+        return $this->db->table('spt')
+            ->select('spt.*, opd.nama_opd, opd.alamat as alamat_opd, pimpinan.nama as nama_pimpinan, kabid.nama as nama_kabid_tujuan, bidang.nama_bidang as nama_bidang_tujuan')
+            ->join('opd', 'opd.id_opd = spt.id_opd', 'left')
+            ->join('users pimpinan', 'pimpinan.id_user = spt.id_pimpinan', 'left')
+            ->join('users kabid', 'kabid.id_user = spt.id_kabid_tujuan', 'left')
+            ->join('bidang', 'bidang.id_bidang = spt.id_bidang', 'left')
+            ->where('spt.tte_token', $cleanToken)
+            ->get()
+            ->getRowArray() ?: null;
     }
 }

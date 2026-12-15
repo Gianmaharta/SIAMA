@@ -7,6 +7,7 @@ $routes->get('/', 'Landing::index');
 $routes->get('cari-arsip', 'Landing::search');
 $routes->post('cari-arsip', 'Landing::search');
 $routes->get('verifikasi-ba/(:segment)', 'BeritaAcara::verifikasi/$1');
+$routes->get('verifikasi-spt/(:segment)', 'Spt::verifikasi/$1');
 
 // --- Pengaturan Website (Khusus Super_Admin) ---
 $routes->group('settings', ['filter' => ['auth', 'role:Super_Admin']], static function ($routes) {

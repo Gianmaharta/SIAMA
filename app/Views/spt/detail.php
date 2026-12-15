@@ -213,11 +213,22 @@ if (!empty($pelaksana_list)) {
                     <a href="<?= base_url('/spt/cetak/' . $spt['id_spt']) ?>" target="_blank" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
                         <i class="bi bi-printer"></i> Cetak Versi Sistem
                     </a>
+                    <?php if (!empty($tte_verify_url)) : ?>
+                        <a href="<?= esc($tte_verify_url) ?>" target="_blank" class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                            <i class="bi bi-qr-code-scan"></i> Verifikasi TTE
+                        </a>
+                    <?php endif; ?>
                     <?php if ($isPimpinanSameOpd) : ?>
                         <form action="<?= base_url('/spt/regenerate-pdf/' . $spt['id_spt']) ?>" method="POST" class="d-inline">
                             <?= csrf_field() ?>
                             <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
                                 <i class="bi bi-arrow-repeat"></i> Perbarui PDF Otomatis
+                            </button>
+                        </form>
+                        <form action="<?= base_url('/spt/delete/' . $spt['id_spt']) ?>" method="POST" class="d-inline form-delete-spt-detail" data-nomor-spt="<?= esc($spt['nomor_spt']) ?>">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                                <i class="bi bi-trash3"></i> Hapus SPT
                             </button>
                         </form>
                     <?php endif; ?>
@@ -230,11 +241,22 @@ if (!empty($pelaksana_list)) {
                     <a href="<?= base_url('/spt/cetak/' . $spt['id_spt']) ?>" target="_blank" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
                         <i class="bi bi-printer"></i> Cetak Versi Sistem
                     </a>
+                    <?php if (!empty($tte_verify_url)) : ?>
+                        <a href="<?= esc($tte_verify_url) ?>" target="_blank" class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                            <i class="bi bi-qr-code-scan"></i> Verifikasi TTE
+                        </a>
+                    <?php endif; ?>
                     <?php if ($isPimpinanSameOpd) : ?>
                         <form action="<?= base_url('/spt/regenerate-pdf/' . $spt['id_spt']) ?>" method="POST" class="d-inline">
                             <?= csrf_field() ?>
                             <button type="submit" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
                                 <i class="bi bi-arrow-repeat"></i> Perbarui PDF Otomatis
+                            </button>
+                        </form>
+                        <form action="<?= base_url('/spt/delete/' . $spt['id_spt']) ?>" method="POST" class="d-inline form-delete-spt-detail" data-nomor-spt="<?= esc($spt['nomor_spt']) ?>">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2">
+                                <i class="bi bi-trash3"></i> Hapus SPT
                             </button>
                         </form>
                     <?php endif; ?>
@@ -339,4 +361,38 @@ if (!empty($pelaksana_list)) {
     </div>
 <?php endif; ?>
 
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<?php if (!empty($isPimpinanSameOpd)) : ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.form-delete-spt-detail').forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+            if (form.dataset.confirmed === '1') {
+                return;
+            }
+            e.preventDefault();
+            const nomorSpt = form.getAttribute('data-nomor-spt') || 'SPT ini';
+
+            if (typeof SiamaSwal !== 'undefined' && typeof SiamaSwal.confirmDelete === 'function') {
+                SiamaSwal.confirmDelete({
+                    title: 'Hapus SPT?',
+                    text: `Apakah Anda yakin ingin menghapus SPT "${nomorSpt}" beserta file PDF lampirannya? Tindakan ini tidak dapat dibatalkan.`,
+                    confirmButtonText: 'Ya, Hapus SPT'
+                }).then(function(result) {
+                    if (result && result.isConfirmed) {
+                        form.dataset.confirmed = '1';
+                        form.submit();
+                    }
+                });
+            } else if (confirm(`Apakah Anda yakin ingin menghapus SPT "${nomorSpt}"?`)) {
+                form.dataset.confirmed = '1';
+                form.submit();
+            }
+        });
+    });
+});
+</script>
+<?php endif; ?>
 <?= $this->endSection() ?>

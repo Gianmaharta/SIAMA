@@ -491,6 +491,19 @@
     box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
 }
 
+.spt-btn-delete {
+    background-color: #FFF1F2;
+    color: #DC2626;
+    border-color: #FECDD3;
+}
+
+.spt-btn-delete:hover {
+    background-color: #DC2626;
+    color: #FFFFFF;
+    border-color: #DC2626;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+}
+
 /* Table Body Rows */
 .spt-table tbody tr {
     transition: background-color 0.15s ease;

@@ -575,7 +575,6 @@
                             <div class="tte-signer-name"><?= esc($ba['nama_pimpinan'] ?? 'Pimpinan OPD') ?></div>
                             <div><?= esc($jabatanPim) ?></div>
                             <div>Waktu TTE: <?= esc($tte_signed_at_wita ?? '-') ?></div>
-                            <div>SHA-256: <?= esc(substr((string) ($ba['tte_hash'] ?? ''), 0, 24)) ?>...</div>
                         </td>
                     </tr>
                 </table>
