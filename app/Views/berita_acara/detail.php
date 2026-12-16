@@ -1105,12 +1105,10 @@ Detail Berita Acara - SIAMA
                     </div>
                 </div>
 
-                <?php if (!empty($bsre_logo_data_uri)) : ?>
-                    <div class="mt-3 pt-2 border-top d-flex align-items-center gap-2">
-                        <img src="<?= $bsre_logo_data_uri ?>" alt="BSrE" style="height: 24px; width: auto;">
-                        <span class="text-secondary" style="font-size: 12px;">Mendukung validasi keaslian dokumen elektronik SIAMA <?= esc($namaOpd) ?>.</span>
-                    </div>
-                <?php endif; ?>
+                <div class="mt-3 pt-2 border-top d-flex align-items-center gap-2 text-secondary" style="font-size: 12px;">
+                    <i class="bi bi-shield-lock text-success"></i>
+                    <span>TTE Internal SIAMA &ndash; validasi keaslian elektronik <?= esc($namaOpd) ?>.</span>
+                </div>
             </div>
 
             <div class="col-12 col-lg-auto d-flex flex-column gap-2">

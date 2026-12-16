@@ -148,11 +148,9 @@
                             <div class="text-secondary">Sidik Jari Dokumen (SHA-256)</div>
                             <code class="d-block text-break text-dark" style="font-size: 11px;"><?= esc($spt['tte_hash'] ?? '-') ?></code>
                         </div>
-                        <?php if (! empty($bsre_logo_data_uri)) : ?>
-                            <div class="mt-3 pt-3 border-top">
-                                <img src="<?= $bsre_logo_data_uri ?>" alt="BSrE" style="height: 28px; width: auto;">
-                            </div>
-                        <?php endif; ?>
+                        <div class="mt-3 pt-3 border-top text-secondary" style="font-size: 11.5px;">
+                            <i class="bi bi-shield-lock text-success me-1"></i> TTE Internal SIAMA
+                        </div>
                     </div>
                 </div>
             </div>

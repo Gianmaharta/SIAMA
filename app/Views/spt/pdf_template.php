@@ -379,19 +379,10 @@
 
     <div class="doc-footer">
         <?php if (! empty($tte_verify_url)) : ?>
-            <table class="footer-table">
-                <tr>
-                    <?php if (! empty($bsre_logo_data_uri)) : ?>
-                        <td style="width: 110px; padding-right: 8px;">
-                            <img src="<?= $bsre_logo_data_uri ?>" alt="BSrE" style="height: 22px; width: auto;">
-                        </td>
-                    <?php endif; ?>
-                    <td style="text-align: left; line-height: 1.3;">
-                        Dokumen Surat Perintah Tugas ini telah ditandatangani secara elektronik melalui SIAMA <?= esc($namaInstansi) ?>.
-                        Verifikasi keaslian: <strong><?= esc($tte_verify_url) ?></strong>
-                    </td>
-                </tr>
-            </table>
+            <div style="text-align: center; line-height: 1.35;">
+                Dokumen Surat Perintah Tugas ini telah ditandatangani secara elektronik menggunakan <strong>TTE Internal SIAMA</strong> <?= esc($namaInstansi) ?>.<br>
+                Verifikasi keaslian: <strong><?= esc($tte_verify_url) ?></strong>
+            </div>
         <?php else : ?>
             <div style="text-align: center;">
                 Dokumen Surat Perintah Tugas ini dihasilkan secara otomatis oleh SIAMA (<?= esc($spt['nomor_spt'] ?? '-') ?> | Ref: <?= esc(substr((string) ($spt['id_spt'] ?? ''), 0, 8)) ?>)

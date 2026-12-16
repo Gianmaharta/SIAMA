@@ -295,6 +295,9 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
         $this->assertStringContainsString('QR Code TTE Berita Acara', $html);
         $this->assertStringNotContainsString('Kode TTE:', $html);
         $this->assertStringNotContainsString('SHA-256:', $html);
+        $this->assertStringNotContainsString('alt="BSrE"', $html);
+        $this->assertStringNotContainsString('Tidak Tersertifikasi', $html);
+        $this->assertStringContainsString('TTE Internal SIAMA', $html);
         $this->assertStringNotContainsString('-P1', $html);
         $this->assertStringNotContainsString('-P2', $html);
         $this->assertStringContainsString('data:image/png;base64,', $html);

@@ -589,20 +589,11 @@
     <!-- FOOTER RESMI -->
     <div class="doc-footer">
         <?php if ($isApproved && ! empty($tte_verify_url)) : ?>
-            <table class="footer-table">
-                <tr>
-                    <?php if (! empty($bsre_logo_data_uri)) : ?>
-                        <td style="width: 115px; padding-right: 8px;">
-                            <img src="<?= $bsre_logo_data_uri ?>" alt="BSrE" style="height: 24px; width: auto;">
-                        </td>
-                    <?php endif; ?>
-                    <td style="text-align: left; line-height: 1.3;">
-                        Dokumen ini telah ditandatangani secara elektronik melalui Sistem Informasi Alih Media Arsip (SIAMA) <?= esc($namaInstansi) ?>.
-                        Verifikasi keaslian dokumen dapat dilakukan dengan memindai QR Code TTE atau mengunjungi:
-                        <strong><?= esc($tte_verify_url) ?></strong>
-                    </td>
-                </tr>
-            </table>
+            <div style="text-align: center; line-height: 1.35;">
+                Dokumen ini telah ditandatangani secara elektronik menggunakan <strong>TTE Internal SIAMA</strong> pada Sistem Informasi Alih Media Arsip <?= esc($namaInstansi) ?>.<br>
+                Verifikasi keaslian dokumen dapat dilakukan dengan memindai QR Code TTE atau mengunjungi:
+                <strong><?= esc($tte_verify_url) ?></strong>
+            </div>
         <?php else : ?>
             <div style="text-align: center;">
                 Draf Berita Acara Alih Media Arsip &ndash; SIAMA <?= esc($namaInstansi) ?> (Belum Disahkan Secara Elektronik)

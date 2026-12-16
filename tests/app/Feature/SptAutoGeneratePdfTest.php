@@ -755,6 +755,9 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
         $this->assertStringContainsString('DINAS PARIWISATA', $html);
         $this->assertStringNotContainsString('Kode TTE:', $html);
         $this->assertStringNotContainsString('SHA-256:', $html);
+        $this->assertStringNotContainsString('alt="BSrE"', $html);
+        $this->assertStringNotContainsString('Tidak Tersertifikasi', $html);
+        $this->assertStringContainsString('TTE Internal SIAMA', $html);
 
         // Detail page menampilkan tombol Verifikasi TTE
         $detailRes = $this->withSession($this->sess($idPimpinan, 'Pimpinan', $idOpd))
