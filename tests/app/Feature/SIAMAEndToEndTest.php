@@ -47,15 +47,13 @@ class SIAMAEndToEndTest extends CIUnitTestCase
 
     protected function uuidv4(): string
     {
-        $data    = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+        helper('uuid');
+        return generate_uuidv7();
     }
 
     protected function sess(
         string $uid, string $email, string $nama, string $role,
-        ?string $opd = null, ?string $bidang = null, int $def = 0
+        int|string|null $opd = null, int|string|null $bidang = null, int $def = 0
     ): array {
         return [
             'user_id'             => $uid,
@@ -131,7 +129,6 @@ class SIAMAEndToEndTest extends CIUnitTestCase
         foreach ($roles as $nama => $desc) {
             if (! $db->table('roles')->where('nama_role', $nama)->get()->getRowArray()) {
                 $db->table('roles')->insert([
-                    'id_role'    => $this->uuidv4(),
                     'nama_role'  => $nama,
                     'deskripsi'  => $desc,
                     'created_at' => date('Y-m-d H:i:s'),
@@ -178,14 +175,12 @@ class SIAMAEndToEndTest extends CIUnitTestCase
         $now = date('Y-m-d H:i:s');
         $opd = $db->table('opd')->where('nama_opd', 'Dinas Pertanian')->get()->getRowArray();
         if (! $opd) {
-            $uid = $this->uuidv4();
             $db->table('opd')->insert([
-                'id_opd'     => $uid,
                 'nama_opd'   => 'Dinas Pertanian',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
-            static::$idOpdPertanian = $uid;
+            static::$idOpdPertanian = (int) $db->insertID();
         } else {
             static::$idOpdPertanian = $opd['id_opd'];
         }
@@ -198,23 +193,19 @@ class SIAMAEndToEndTest extends CIUnitTestCase
         $now = date('Y-m-d H:i:s');
         $kk  = $db->table('kode_klasifikasi')->where('kode', '000.9.1')->get()->getRowArray();
         if (! $kk) {
-            $kkId = $this->uuidv4();
             $db->table('kode_klasifikasi')->insert([
-                'id_kode_klasifikasi' => $kkId,
-                'kode'                => '000.9.1',
-                'nama_klasifikasi'    => 'Teletest',
-                'created_at'          => $now,
-                'updated_at'          => $now,
+                'kode'             => '000.9.1',
+                'nama_klasifikasi' => 'Teletest',
+                'created_at'       => $now,
+                'updated_at'       => $now,
             ]);
-            static::$idKodeKlasifikasi = $kkId;
+            static::$idKodeKlasifikasi = (int) $db->insertID();
         } else {
             static::$idKodeKlasifikasi = $kk['id_kode_klasifikasi'];
         }
         $jra = $db->table('jra')->where('id_kode_klasifikasi', static::$idKodeKlasifikasi)->get()->getRowArray();
         if (! $jra) {
-            $jraId = $this->uuidv4();
             $db->table('jra')->insert([
-                'id_jra'               => $jraId,
                 'id_kode_klasifikasi'  => static::$idKodeKlasifikasi,
                 'retensi_aktif'        => 2,
                 'retensi_inaktif'      => 1,
@@ -223,7 +214,7 @@ class SIAMAEndToEndTest extends CIUnitTestCase
                 'created_at'           => $now,
                 'updated_at'           => $now,
             ]);
-            static::$idJra = $jraId;
+            static::$idJra = (int) $db->insertID();
         } else {
             static::$idJra = $jra['id_jra'];
         }
@@ -259,15 +250,13 @@ class SIAMAEndToEndTest extends CIUnitTestCase
         // Bidang Sekretariat
         $b = $db->table('bidang')->where('nama_bidang', 'Bidang Sekretariat')->get()->getRowArray();
         if (! $b) {
-            $bid = $this->uuidv4();
             $db->table('bidang')->insert([
-                'id_bidang'   => $bid,
                 'nama_bidang' => 'Bidang Sekretariat',
                 'id_opd'      => static::$idOpdPertanian,
                 'created_at'  => $now,
                 'updated_at'  => $now,
             ]);
-            static::$idBidangSekretariat = $bid;
+            static::$idBidangSekretariat = (int) $db->insertID();
         } else {
             static::$idBidangSekretariat = $b['id_bidang'];
         }

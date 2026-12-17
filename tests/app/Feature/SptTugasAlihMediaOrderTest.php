@@ -24,7 +24,7 @@ class SptTugasAlihMediaOrderTest extends CIUnitTestCase
         return \Config\Database::connect('tests');
     }
 
-    protected function sess(string $uid, string $email, string $nama, string $role, string $opd = 'opd-1', ?string $bidang = 'bidang-1'): array
+    protected function sess(string $uid, string $email, string $nama, string $role, int|string $opd = 1, int|string|null $bidang = 1): array
     {
         return [
             'user_id'             => $uid,
@@ -66,23 +66,23 @@ class SptTugasAlihMediaOrderTest extends CIUnitTestCase
         $db = $this->db();
 
         // 1. Roles
-        $db->table('roles')->insert(['id_role' => 'r-pimpinan',  'nama_role' => 'Pimpinan']);
-        $db->table('roles')->insert(['id_role' => 'r-kabid',     'nama_role' => 'Kepala_Bidang']);
-        $db->table('roles')->insert(['id_role' => 'r-arsiparis', 'nama_role' => 'Arsiparis']);
+        $db->table('roles')->insert(['id_role' => 1, 'nama_role' => 'Pimpinan']);
+        $db->table('roles')->insert(['id_role' => 2, 'nama_role' => 'Kepala_Bidang']);
+        $db->table('roles')->insert(['id_role' => 3, 'nama_role' => 'Arsiparis']);
 
         // 2. OPD & Bidang
-        $db->table('opd')->insert(['id_opd' => 'opd-1', 'nama_opd' => 'Dinas Komunikasi dan Informatika']);
-        $db->table('opd')->insert(['id_opd' => 'opd-2', 'nama_opd' => 'Dinas Pendidikan']);
-        $db->table('bidang')->insert(['id_bidang' => 'bidang-1', 'id_opd' => 'opd-1', 'nama_bidang' => 'Bidang TI']);
-        $db->table('bidang')->insert(['id_bidang' => 'bidang-2', 'id_opd' => 'opd-2', 'nama_bidang' => 'Bidang Kurikulum']);
+        $db->table('opd')->insert(['id_opd' => 1, 'nama_opd' => 'Dinas Komunikasi dan Informatika']);
+        $db->table('opd')->insert(['id_opd' => 2, 'nama_opd' => 'Dinas Pendidikan']);
+        $db->table('bidang')->insert(['id_bidang' => 1, 'id_opd' => 1, 'nama_bidang' => 'Bidang TI']);
+        $db->table('bidang')->insert(['id_bidang' => 2, 'id_opd' => 2, 'nama_bidang' => 'Bidang Kurikulum']);
 
         // 3. Users
         $users = [
-            ['id_user' => 'u-pimpinan', 'nama' => 'Kepala Dinas Kominfo', 'email' => 'pimpinan@kominfo.test', 'id_opd' => 'opd-1', 'id_bidang' => null, 'r' => 'r-pimpinan'],
-            ['id_user' => 'u-kabid-1', 'nama' => 'Kabid Kominfo', 'email' => 'kabid1@kominfo.test', 'id_opd' => 'opd-1', 'id_bidang' => 'bidang-1', 'r' => 'r-kabid'],
-            ['id_user' => 'u-kabid-2', 'nama' => 'Kabid Disdik', 'email' => 'kabid2@disdik.test', 'id_opd' => 'opd-2', 'id_bidang' => 'bidang-2', 'r' => 'r-kabid'],
-            ['id_user' => 'u-arsiparis-1', 'nama' => 'Arsiparis A', 'email' => 'arsiparisA@kominfo.test', 'id_opd' => 'opd-1', 'id_bidang' => 'bidang-1', 'r' => 'r-arsiparis'],
-            ['id_user' => 'u-arsiparis-2', 'nama' => 'Arsiparis B', 'email' => 'arsiparisB@kominfo.test', 'id_opd' => 'opd-1', 'id_bidang' => 'bidang-1', 'r' => 'r-arsiparis'],
+            ['id_user' => 'u-pimpinan', 'nama' => 'Kepala Dinas Kominfo', 'email' => 'pimpinan@kominfo.test', 'id_opd' => 1, 'id_bidang' => null, 'r' => 1],
+            ['id_user' => 'u-kabid-1', 'nama' => 'Kabid Kominfo', 'email' => 'kabid1@kominfo.test', 'id_opd' => 1, 'id_bidang' => 1, 'r' => 2],
+            ['id_user' => 'u-kabid-2', 'nama' => 'Kabid Disdik', 'email' => 'kabid2@disdik.test', 'id_opd' => 2, 'id_bidang' => 2, 'r' => 2],
+            ['id_user' => 'u-arsiparis-1', 'nama' => 'Arsiparis A', 'email' => 'arsiparisA@kominfo.test', 'id_opd' => 1, 'id_bidang' => 1, 'r' => 3],
+            ['id_user' => 'u-arsiparis-2', 'nama' => 'Arsiparis B', 'email' => 'arsiparisB@kominfo.test', 'id_opd' => 1, 'id_bidang' => 1, 'r' => 3],
         ];
 
         foreach ($users as $u) {
@@ -103,8 +103,8 @@ class SptTugasAlihMediaOrderTest extends CIUnitTestCase
         }
 
         return [
-            'opd_kominfo' => 'opd-1',
-            'opd_disdik'  => 'opd-2',
+            'opd_kominfo' => 1,
+            'opd_disdik'  => 2,
             'pimpinan'    => 'u-pimpinan',
             'kabid_1'     => 'u-kabid-1',
             'kabid_2'     => 'u-kabid-2',

@@ -157,18 +157,14 @@ class Jra extends BaseController
                 'updated_at'       => date('Y-m-d H:i:s')
             ]);
         } else {
-            $dataBytes = random_bytes(16);
-            $dataBytes[6] = chr(ord($dataBytes[6]) & 0x0f | 0x40);
-            $dataBytes[8] = chr(ord($dataBytes[8]) & 0x3f | 0x80);
-            $id_kode_klasifikasi = vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($dataBytes), 4));
             $this->db->table('kode_klasifikasi')->insert([
-                'id_kode_klasifikasi' => $id_kode_klasifikasi,
                 'kode'                => $kode,
                 'nama_klasifikasi'    => $nama_klasifikasi,
                 'deskripsi'           => $deskripsi,
                 'created_at'          => date('Y-m-d H:i:s'),
                 'updated_at'          => date('Y-m-d H:i:s')
             ]);
+            $id_kode_klasifikasi = (int) $this->db->insertID();
         }
 
         // Cek apakah kode klasifikasi sudah punya JRA
@@ -260,18 +256,14 @@ class Jra extends BaseController
                 'updated_at'       => date('Y-m-d H:i:s')
             ]);
         } else {
-            $dataBytes = random_bytes(16);
-            $dataBytes[6] = chr(ord($dataBytes[6]) & 0x0f | 0x40);
-            $dataBytes[8] = chr(ord($dataBytes[8]) & 0x3f | 0x80);
-            $id_kode_klasifikasi = vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($dataBytes), 4));
             $this->db->table('kode_klasifikasi')->insert([
-                'id_kode_klasifikasi' => $id_kode_klasifikasi,
                 'kode'                => $kode,
                 'nama_klasifikasi'    => $nama_klasifikasi,
                 'deskripsi'           => $deskripsi,
                 'created_at'          => date('Y-m-d H:i:s'),
                 'updated_at'          => date('Y-m-d H:i:s')
             ]);
+            $id_kode_klasifikasi = (int) $this->db->insertID();
         }
 
         // Pastikan kode klasifikasi tidak bentrok dengan JRA lain

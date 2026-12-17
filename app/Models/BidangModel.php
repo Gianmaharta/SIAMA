@@ -8,11 +8,12 @@ class BidangModel extends BaseModel
 {
     protected $table            = 'bidang';
     protected $primaryKey       = 'id_bidang';
-    protected $useAutoIncrement = false;
+    protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = ['id_bidang', 'id_opd', 'kode_bidang', 'nama_bidang', 'created_by', 'updated_by'];
+    protected $beforeInsert     = ['setCreatedBy'];
 
     // Validasi
     protected $validationRules      = [

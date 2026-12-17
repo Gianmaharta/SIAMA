@@ -22,7 +22,7 @@ class PengawasanOpdTest extends CIUnitTestCase
         return \Config\Database::connect('tests');
     }
 
-    protected function sess(string $uid, string $email, string $nama, string $role, ?string $opd = null): array
+    protected function sess(string $uid, string $email, string $nama, string $role, int|string|null $opd = null): array
     {
         return [
             'user_id'             => $uid,
@@ -49,18 +49,18 @@ class PengawasanOpdTest extends CIUnitTestCase
         $tahun = date('Y');
 
         // Buat OPD
-        $db->table('opd')->insert(['id_opd' => 'opd-1', 'nama_opd' => 'Dinas Pendidikan']);
-        $db->table('opd')->insert(['id_opd' => 'opd-2', 'nama_opd' => 'Dinas Kesehatan']);
+        $db->table('opd')->insert(['id_opd' => 1, 'nama_opd' => 'Dinas Pendidikan']);
+        $db->table('opd')->insert(['id_opd' => 2, 'nama_opd' => 'Dinas Kesehatan']);
 
         // Buat SPT (Hanya berpengaruh pada hitungan total SPT, untuk memastikan logic jalan)
-        $db->table('spt')->insert(['id_spt' => 'spt-1', 'id_opd' => 'opd-1', 'nomor_spt' => 'SPT/001', 'tanggal_spt' => "$tahun-01-01", 'id_pimpinan' => 'pimp']);
+        $db->table('spt')->insert(['id_spt' => 'spt-1', 'id_opd' => 1, 'nomor_spt' => 'SPT/001', 'tanggal_spt' => "$tahun-01-01", 'id_pimpinan' => 'pimp']);
 
         // OPD 1: 2 arsip target, 1 selesai -> 50%
-        $db->table('arsip')->insert(['id_arsip' => 'a1', 'id_opd' => 'opd-1', 'nomor_arsip' => '001', 'nama_arsip' => 'A1', 'status_verifikasi' => 'Menunggu', 'created_at' => "$tahun-01-02 10:00:00", 'id_user_upload' => 'user1']);
-        $db->table('arsip')->insert(['id_arsip' => 'a2', 'id_opd' => 'opd-1', 'nomor_arsip' => '002', 'nama_arsip' => 'A2', 'status_verifikasi' => 'Selesai', 'created_at' => "$tahun-01-03 10:00:00", 'id_user_upload' => 'user1']);
+        $db->table('arsip')->insert(['id_arsip' => 'a1', 'id_opd' => 1, 'nomor_arsip' => '001', 'nama_arsip' => 'A1', 'status_verifikasi' => 'Menunggu', 'created_at' => "$tahun-01-02 10:00:00", 'id_user_upload' => 'user1']);
+        $db->table('arsip')->insert(['id_arsip' => 'a2', 'id_opd' => 1, 'nomor_arsip' => '002', 'nama_arsip' => 'A2', 'status_verifikasi' => 'Selesai', 'created_at' => "$tahun-01-03 10:00:00", 'id_user_upload' => 'user1']);
 
         // OPD 2: 1 arsip target, 1 selesai -> 100%
-        $db->table('arsip')->insert(['id_arsip' => 'a3', 'id_opd' => 'opd-2', 'nomor_arsip' => '003', 'nama_arsip' => 'A3', 'status_verifikasi' => 'Disetujui', 'created_at' => "$tahun-02-01 10:00:00", 'id_user_upload' => 'user2']);
+        $db->table('arsip')->insert(['id_arsip' => 'a3', 'id_opd' => 2, 'nomor_arsip' => '003', 'nama_arsip' => 'A3', 'status_verifikasi' => 'Disetujui', 'created_at' => "$tahun-02-01 10:00:00", 'id_user_upload' => 'user2']);
     }
 
     protected function tearDown(): void

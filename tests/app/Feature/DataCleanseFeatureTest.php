@@ -23,7 +23,7 @@ class DataCleanseFeatureTest extends CIUnitTestCase
         return \Config\Database::connect('tests');
     }
 
-    protected function sess(string $uid, string $email, string $nama, string $role, ?string $opd = null, ?string $bidang = null): array
+    protected function sess(string $uid, string $email, string $nama, string $role, int|string|null $opd = null, int|string|null $bidang = null): array
     {
         return [
             'user_id'             => $uid,
@@ -68,28 +68,28 @@ class DataCleanseFeatureTest extends CIUnitTestCase
 
         // 1. Roles
         $db->table('roles')->insertBatch([
-            ['id_role' => 'r-admin-pemkab', 'nama_role' => 'Admin_Pemkab'],
-            ['id_role' => 'r-admin-opd',    'nama_role' => 'Admin_OPD'],
-            ['id_role' => 'r-pimpinan',     'nama_role' => 'Pimpinan'],
-            ['id_role' => 'r-kabid',        'nama_role' => 'Kepala_Bidang'],
-            ['id_role' => 'r-arsiparis',    'nama_role' => 'Arsiparis'],
+            ['id_role' => 1, 'nama_role' => 'Admin_Pemkab'],
+            ['id_role' => 2, 'nama_role' => 'Admin_OPD'],
+            ['id_role' => 3, 'nama_role' => 'Pimpinan'],
+            ['id_role' => 4, 'nama_role' => 'Kepala_Bidang'],
+            ['id_role' => 5, 'nama_role' => 'Arsiparis'],
         ]);
 
         // 2. OPD & Bidang
         $db->table('opd')->insert([
-            'id_opd'   => 'opd-1',
+            'id_opd'   => 1,
             'kode_opd' => 'OPD-001',
             'nama_opd' => 'Dinas Kearsipan Test',
         ]);
         $db->table('bidang')->insert([
-            'id_bidang'   => 'bidang-1',
-            'id_opd'      => 'opd-1',
+            'id_bidang'   => 1,
+            'id_opd'      => 1,
             'nama_bidang' => 'Bidang Pengelolaan Arsip',
         ]);
 
         // 3. Klasifikasi
         $db->table('kode_klasifikasi')->insert([
-            'id_kode_klasifikasi' => 'klas-1',
+            'id_kode_klasifikasi' => 1,
             'kode'                => '000',
             'nama_klasifikasi'    => 'Umum',
         ]);
@@ -105,7 +105,7 @@ class DataCleanseFeatureTest extends CIUnitTestCase
         ]);
         $db->table('user_roles')->insert([
             'id_user' => 'u-admin-pemkab',
-            'id_role' => 'r-admin-pemkab',
+            'id_role' => 1,
         ]);
 
         // 5. Arsiparis User
@@ -114,18 +114,18 @@ class DataCleanseFeatureTest extends CIUnitTestCase
             'nama'      => 'Arsiparis User',
             'email'     => 'arsiparis@siama.test',
             'password'  => password_hash('Admin123!', PASSWORD_DEFAULT),
-            'id_opd'    => 'opd-1',
+            'id_opd'    => 1,
             'is_active' => 1,
         ]);
         $db->table('user_roles')->insert([
             'id_user' => 'u-arsiparis',
-            'id_role' => 'r-arsiparis',
+            'id_role' => 5,
         ]);
 
         // 6. Transaksi: SPT, Arsip, BA, Notif, Log
         $db->table('spt')->insert([
             'id_spt'          => 'spt-test-1',
-            'id_opd'          => 'opd-1',
+            'id_opd'          => 1,
             'nomor_spt'       => '001/SPT/2026',
             'tanggal_spt'     => '2026-11-01',
             'id_pimpinan'     => 'u-admin-pemkab',
@@ -146,7 +146,7 @@ class DataCleanseFeatureTest extends CIUnitTestCase
         $db->table('arsip')->insert([
             'id_arsip'          => 'arsip-1',
             'id_spt'            => 'spt-test-1',
-            'id_opd'            => 'opd-1',
+            'id_opd'            => 1,
             'nomor_arsip'       => '001/ARS/2026',
             'nama_arsip'        => 'Berkas Uji Coba',
             'id_user_upload'    => 'u-arsiparis',
@@ -155,7 +155,7 @@ class DataCleanseFeatureTest extends CIUnitTestCase
 
         $db->table('berita_acara')->insert([
             'id_berita_acara'    => 'ba-1',
-            'id_opd'             => 'opd-1',
+            'id_opd'             => 1,
             'id_spt'             => 'spt-test-1',
             'nomor_ba'           => '001/BA/2026',
             'tanggal_ba'         => '2026-11-02',
@@ -177,7 +177,6 @@ class DataCleanseFeatureTest extends CIUnitTestCase
         ]);
 
         $db->table('activity_log')->insert([
-            'id'          => 'log-1',
             'user_id'     => 'u-admin-pemkab',
             'module'      => 'SPT',
             'action'      => 'CREATE',
@@ -186,7 +185,6 @@ class DataCleanseFeatureTest extends CIUnitTestCase
         ]);
 
         $db->table('access_log')->insert([
-            'id'         => 'access-1',
             'user_id'    => 'u-admin-pemkab',
             'event'      => 'LOGIN',
             'created_at' => date('Y-m-d H:i:s'),

@@ -116,11 +116,8 @@ class BeritaAcara extends BaseController
                 return redirect()->back()->withInput()->with('error', 'Pilih minimal 1 arsip yang akan dimasukkan ke dalam Berita Acara.');
             }
 
-            // Generate UUID manually for the header to use it in details
-            $data_uuid = random_bytes(16);
-            $data_uuid[6] = chr(ord($data_uuid[6]) & 0x0f | 0x40);
-            $data_uuid[8] = chr(ord($data_uuid[8]) & 0x3f | 0x80);
-            $id_ba = vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data_uuid), 4));
+            // Generate UUID v7 manually for the header to use it in details
+            $id_ba = generate_uuidv7();
             
             $session = session();
             $id_opd = $session->get('id_opd');

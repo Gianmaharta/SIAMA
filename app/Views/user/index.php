@@ -1127,18 +1127,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 const opt = document.createElement('option');
                 opt.value = b.id_bidang;
                 opt.textContent = b.nama_bidang;
-                if (b.id_bidang === currentVal) opt.selected = true;
+                if (String(b.id_bidang) === String(currentVal)) opt.selected = true;
                 selectElement.appendChild(opt);
             });
             return;
         }
 
-        const filtered = allBidangs.filter(b => b.id_opd === selectedOpdId);
+        const filtered = allBidangs.filter(b => String(b.id_opd) === String(selectedOpdId));
         filtered.forEach(b => {
             const opt = document.createElement('option');
             opt.value = b.id_bidang;
             opt.textContent = b.nama_bidang;
-            if (b.id_bidang === currentVal) opt.selected = true;
+            if (String(b.id_bidang) === String(currentVal)) opt.selected = true;
             selectElement.appendChild(opt);
         });
     }

@@ -70,7 +70,7 @@ class PenilaianPratinjauTest extends CIUnitTestCase
         ]);
 
         $db->table('opd')->insert([
-            'id_opd'   => 'opd-test-1',
+            'id_opd'   => 1,
             'nama_opd' => 'Dinas Komunikasi dan Informatika',
         ]);
     }
@@ -99,7 +99,7 @@ class PenilaianPratinjauTest extends CIUnitTestCase
         $idArsip = 'arsip-test-ready';
         $db->table('arsip')->insert([
             'id_arsip'          => $idArsip,
-            'id_opd'            => 'opd-test-1',
+            'id_opd'            => 1,
             'nomor_arsip'       => 'ARSIP/001/TEST/2026',
             'nama_arsip'        => 'Berkas Surat Keputusan Kegiatan',
             'file_arsip'        => $testFileName,
@@ -131,7 +131,7 @@ class PenilaianPratinjauTest extends CIUnitTestCase
         $sourceFileName = 'spt_source_document.pdf';
         $db->table('spt')->insert([
             'id_spt'            => $idSpt,
-            'id_opd'            => 'opd-test-1',
+            'id_opd'            => 1,
             'nomor_spt'         => 'SPT/2026/001',
             'perihal'           => 'Perintah Alih Media Arsip',
             'tanggal_spt'       => date('Y-m-d'),
@@ -145,7 +145,7 @@ class PenilaianPratinjauTest extends CIUnitTestCase
         $db->table('arsip')->insert([
             'id_arsip'          => $idArsip,
             'id_spt'            => $idSpt,
-            'id_opd'            => 'opd-test-1',
+            'id_opd'            => 1,
             'nomor_arsip'       => 'ARSIP/002/EMPTY/2026',
             'nama_arsip'        => 'Berkas Belum Dialihmediakan',
             'file_arsip'        => null,
@@ -172,7 +172,7 @@ class PenilaianPratinjauTest extends CIUnitTestCase
         $idArsip = 'arsip-test-missing-file';
         $db->table('arsip')->insert([
             'id_arsip'          => $idArsip,
-            'id_opd'            => 'opd-test-1',
+            'id_opd'            => 1,
             'nomor_arsip'       => 'ARSIP/003/MISSING/2026',
             'nama_arsip'        => 'Berkas Hilang Dari Storage',
             'file_arsip'        => 'ghost_file_not_found.pdf',
@@ -195,7 +195,7 @@ class PenilaianPratinjauTest extends CIUnitTestCase
         $idArsip = 'arsip-test-detail-empty';
         $db->table('arsip')->insert([
             'id_arsip'          => $idArsip,
-            'id_opd'            => 'opd-test-1',
+            'id_opd'            => 1,
             'nomor_arsip'       => 'ARSIP/004/DETAIL/2026',
             'nama_arsip'        => 'Berkas Detail Belum Ada',
             'file_arsip'        => null,

@@ -17,10 +17,12 @@ class BaseModel extends Model
 
     protected function generateUuid(array $data)
     {
+        if ($this->useAutoIncrement) {
+            return $data;
+        }
+
         if (empty($data['data'][$this->primaryKey])) {
-            // Using a simple UUID v4 generator if Publisher doesn't have it natively exposed in older versions
-            // Or use sprintf directly
-            $data['data'][$this->primaryKey] = $this->uuidv4();
+            $data['data'][$this->primaryKey] = generate_uuidv7();
         }
         return $data;
     }
@@ -39,13 +41,5 @@ class BaseModel extends Model
             $data['data']['updated_by'] = session()->get('user_id');
         }
         return $data;
-    }
-
-    private function uuidv4()
-    {
-        $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40); // set version to 0100
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80); // set bits 6-7 to 10
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
 }

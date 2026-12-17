@@ -200,7 +200,7 @@ class SwaggerExtraDocs
             new OA\Parameter(name: 'length', in: 'query', schema: new OA\Schema(type: 'integer', default: 25)),
             new OA\Parameter(name: 'search', in: 'query', schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'role', in: 'query', schema: new OA\Schema(type: 'string')),
-            new OA\Parameter(name: 'id_opd', in: 'query', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'id_opd', in: 'query', schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'is_active', in: 'query', schema: new OA\Schema(type: 'integer', enum: [0, 1])),
         ],
         responses: [new OA\Response(response: 200, description: 'Payload DataTables Server-Side JSON')]
@@ -244,9 +244,9 @@ class SwaggerExtraDocs
                     properties: [
                         new OA\Property(property: 'nama', type: 'string'),
                         new OA\Property(property: 'email', type: 'string', format: 'email'),
-                        new OA\Property(property: 'id_role', type: 'string'),
-                        new OA\Property(property: 'id_opd', type: 'string'),
-                        new OA\Property(property: 'id_bidang', type: 'string'),
+                        new OA\Property(property: 'id_role', type: 'integer'),
+                        new OA\Property(property: 'id_opd', type: 'integer'),
+                        new OA\Property(property: 'id_bidang', type: 'integer'),
                         new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1]),
                     ]
                 )
@@ -446,7 +446,7 @@ class SwaggerExtraDocs
                 mediaType: 'application/x-www-form-urlencoded',
                 schema: new OA\Schema(
                     properties: [
-                        new OA\Property(property: 'id_opd', type: 'string', description: 'Opsional UUID OPD tertentu; kosongkan untuk sinkronisasi seluruh OPD'),
+                        new OA\Property(property: 'id_opd', type: 'integer', description: 'Opsional ID OPD tertentu; kosongkan untuk sinkronisasi seluruh OPD'),
                     ]
                 )
             )
@@ -474,7 +474,7 @@ class SwaggerExtraDocs
                     required: ['nama_bidang'],
                     properties: [
                         new OA\Property(property: 'nama_bidang', type: 'string', example: 'Bidang Persandian'),
-                        new OA\Property(property: 'id_opd', type: 'string', description: 'UUID OPD (wajib untuk Admin_Pemkab/Super_Admin)'),
+                        new OA\Property(property: 'id_opd', type: 'integer', description: 'ID OPD Auto Increment (wajib untuk Admin_Pemkab/Super_Admin)'),
                     ]
                 )
             )
@@ -500,7 +500,7 @@ class SwaggerExtraDocs
                     required: ['nama_bidang'],
                     properties: [
                         new OA\Property(property: 'nama_bidang', type: 'string'),
-                        new OA\Property(property: 'id_opd', type: 'string'),
+                        new OA\Property(property: 'id_opd', type: 'integer'),
                     ]
                 )
             )
@@ -925,7 +925,7 @@ class SwaggerExtraDocs
                     required: ['nomor_spt', 'id_kabid_tujuan', 'tanggal_spt', 'perihal', 'tanggal_mulai', 'tanggal_selesai'],
                     properties: [
                         new OA\Property(property: 'nomor_spt', type: 'string', example: '800/SPT-AM/001/2026'),
-                        new OA\Property(property: 'id_kabid_tujuan', type: 'string', description: 'UUID Kepala Bidang tujuan pada OPD yang sama'),
+                        new OA\Property(property: 'id_kabid_tujuan', type: 'string', description: 'UUID v7 Kepala Bidang tujuan pada OPD yang sama'),
                         new OA\Property(property: 'tanggal_spt', type: 'string', format: 'date', example: '2026-12-09'),
                         new OA\Property(property: 'perihal', type: 'string', example: 'Pelaksanaan Alih Media Arsip Tahun 2026'),
                         new OA\Property(property: 'tanggal_mulai', type: 'string', format: 'date', example: '2026-12-10'),
@@ -982,7 +982,7 @@ class SwaggerExtraDocs
                 schema: new OA\Schema(
                     required: ['id_user'],
                     properties: [
-                        new OA\Property(property: 'id_user', type: 'string', description: 'UUID Arsiparis pelaksana'),
+                        new OA\Property(property: 'id_user', type: 'string', description: 'UUID v7 Arsiparis pelaksana'),
                     ]
                 )
             )
@@ -1006,7 +1006,7 @@ class SwaggerExtraDocs
             new OA\Parameter(name: 'length', in: 'query', schema: new OA\Schema(type: 'integer', default: 25)),
             new OA\Parameter(name: 'search', in: 'query', schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'status_verifikasi', in: 'query', schema: new OA\Schema(type: 'string', enum: ['Draft', 'Menunggu', 'Revisi', 'Ditolak', 'Selesai'])),
-            new OA\Parameter(name: 'id_bidang', in: 'query', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'id_bidang', in: 'query', schema: new OA\Schema(type: 'integer')),
         ],
         responses: [new OA\Response(response: 200, description: 'Payload DataTables Server-Side JSON')]
     )]
@@ -1036,9 +1036,9 @@ class SwaggerExtraDocs
                     properties: [
                         new OA\Property(property: 'nomor_arsip', type: 'string'),
                         new OA\Property(property: 'nama_arsip', type: 'string'),
-                        new OA\Property(property: 'id_kode_klasifikasi', type: 'string'),
-                        new OA\Property(property: 'id_bidang', type: 'string'),
-                        new OA\Property(property: 'id_spt', type: 'string'),
+                        new OA\Property(property: 'id_kode_klasifikasi', type: 'integer'),
+                        new OA\Property(property: 'id_bidang', type: 'integer'),
+                        new OA\Property(property: 'id_spt', type: 'string', description: 'UUID v7 SPT'),
                         new OA\Property(property: 'kurun_waktu', type: 'string'),
                         new OA\Property(property: 'jumlah', type: 'integer'),
                         new OA\Property(property: 'kondisi', type: 'string', enum: ['Baik', 'Rusak Ringan', 'Rusak Berat']),

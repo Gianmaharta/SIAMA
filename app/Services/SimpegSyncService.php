@@ -261,9 +261,9 @@ class SimpegSyncService
      * Menyinkronkan Master Bidang dari API (`/unit-kerja/{kode}/bidang`) ke tabel `bidang`.
      * Jika `$targetIdOpd` null, menyinkronkan seluruh OPD berkode SIMPEG di tabel `opd`.
      */
-    public function syncBidang(?string $targetIdOpd = null): array
+    public function syncBidang($targetIdOpd = null): array
     {
-        if ($targetIdOpd !== null && $targetIdOpd !== '') {
+        if ($targetIdOpd !== null && (string) $targetIdOpd !== '') {
             $opds = $this->opdModel->where('id_opd', $targetIdOpd)->findAll();
         } else {
             $opds = $this->opdModel->findAll();

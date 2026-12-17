@@ -17,7 +17,7 @@ class ArsiparisDashboardTest extends CIUnitTestCase
     protected $refresh     = false;
     protected $seed        = '';
 
-    protected function sessArsiparis(string $idUser, string $nama, string $idOpd = 'opd-test'): array
+    protected function sessArsiparis(string $idUser, string $nama, int|string $idOpd = 1): array
     {
         return [
             'user_id'             => $idUser,
@@ -26,7 +26,7 @@ class ArsiparisDashboardTest extends CIUnitTestCase
             'nama_role'           => 'Arsiparis',
             'id_role'             => '5',
             'id_opd'              => $idOpd,
-            'id_bidang'           => 'bidang-test',
+            'id_bidang'           => 1,
             'isLoggedIn'          => true,
             'is_default_password' => 0,
         ];
@@ -37,11 +37,10 @@ class ArsiparisDashboardTest extends CIUnitTestCase
         $db = \Config\Database::connect();
 
         // 1. Siapkan data master OPD
-        $idOpd = uniqid('opd-arsip-');
         $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
             'nama_opd' => 'Dinas Komunikasi dan Informatika Test',
         ]);
+        $idOpd = (int) $db->insertID();
 
         // 2. Siapkan User Arsiparis & User Assigner (Kepala Bidang)
         $idUserArsiparis = uniqid('user-arsip-');
@@ -183,10 +182,10 @@ class ArsiparisDashboardTest extends CIUnitTestCase
     {
         $db = \Config\Database::connect();
 
-        $idOpdA = uniqid('opd-a-');
-        $idOpdB = uniqid('opd-b-');
-        $db->table('opd')->insert(['id_opd' => $idOpdA, 'nama_opd' => 'Dinas Kesehatan']);
-        $db->table('opd')->insert(['id_opd' => $idOpdB, 'nama_opd' => 'Dinas Pendidikan']);
+        $db->table('opd')->insert(['nama_opd' => 'Dinas Kesehatan']);
+        $idOpdA = (int) $db->insertID();
+        $db->table('opd')->insert(['nama_opd' => 'Dinas Pendidikan']);
+        $idOpdB = (int) $db->insertID();
 
         $idAssigner = uniqid('user-assigner-');
         $db->table('users')->insert([

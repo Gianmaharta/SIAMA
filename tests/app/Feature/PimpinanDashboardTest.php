@@ -85,13 +85,12 @@ class PimpinanDashboardTest extends CIUnitTestCase
     {
         $db = \Config\Database::connect();
 
-        $idOpd = uniqid('opd-pimp-');
         $db->table('opd')->insert([
-            'id_opd'     => $idOpd,
             'kode_opd'   => 'OPD-' . strtoupper(substr(uniqid(), 0, 5)),
             'nama_opd'   => 'Dinas Pengujian Pimpinan',
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+        $idOpd = (int) $db->insertID();
 
         $idPimpinan = uniqid('user-pimp-');
         $db->table('users')->insert([

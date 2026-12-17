@@ -755,19 +755,9 @@
                     </ul>
                 </div>
 
-                <!-- Kolom 3: Didukung Oleh (BSrE BSSN & Diskominfosanti) -->
+                <!-- Kolom 3: Didukung Oleh (Diskominfosanti) -->
                 <div class="col-12 col-sm-6 col-lg-4">
                     <h6 class="fw-bold text-white mb-3" style="font-size: 13px; letter-spacing: 0.5px;">DIDUKUNG OLEH</h6>
-
-                    <div class="lp-footer-partner-card">
-                        <div class="lp-footer-partner-logo-wrap">
-                            <img src="<?= base_url('Images/logo_bsre.png') ?>" alt="BSrE BSSN" class="lp-footer-partner-logo">
-                        </div>
-                        <div>
-                            <div class="fw-bold text-white small">BSrE BSSN</div>
-                            <div class="text-white-50" style="font-size: 11px;">Balai Sertifikasi Elektronik</div>
-                        </div>
-                    </div>
 
                     <div class="lp-footer-partner-card">
                         <div class="lp-footer-partner-logo-wrap">

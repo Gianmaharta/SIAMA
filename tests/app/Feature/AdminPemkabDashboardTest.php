@@ -35,13 +35,12 @@ class AdminPemkabDashboardTest extends CIUnitTestCase
         $opd = $db->table('opd')->get(1)->getRowArray();
         $idOpd = $opd['id_opd'] ?? null;
         if (!$idOpd) {
-            $idOpd = 'test-opd-' . time();
             $db->table('opd')->insert([
-                'id_opd'     => $idOpd,
                 'kode_opd'   => 'OPD-TEST',
                 'nama_opd'   => 'Dinas Pengujian Pemkab',
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
+            $idOpd = (int) $db->insertID();
         }
 
         $pimpinan = $db->table('users')->get(1)->getRowArray();
@@ -144,14 +143,13 @@ class AdminPemkabDashboardTest extends CIUnitTestCase
         $db = \Config\Database::connect();
 
         // 1. Buat OPD A (dengan pekerjaan aktif)
-        $idOpdA = 'opd-pending-a-' . time();
         $namaOpdA = 'Dinas Lingkungan Hidup Uji ' . time();
         $db->table('opd')->insert([
-            'id_opd'     => $idOpdA,
             'kode_opd'   => 'DLH-UJI',
             'nama_opd'   => $namaOpdA,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+        $idOpdA = (int) $db->insertID();
 
         // Buat user pimpinan
         $idPimpinan = 'user-pimp-' . time();
@@ -255,10 +253,8 @@ class AdminPemkabDashboardTest extends CIUnitTestCase
         ]);
 
         // 2. Buat OPD B (TANPA pekerjaan aktif) -> TIDAK boleh masuk daftar pekerjaan tertunda
-        $idOpdB = 'opd-clean-b-' . time();
         $namaOpdB = 'Dinas Tanpa Pekerjaan ' . time();
         $db->table('opd')->insert([
-            'id_opd'     => $idOpdB,
             'kode_opd'   => 'CLEAN-B',
             'nama_opd'   => $namaOpdB,
             'created_at' => date('Y-m-d H:i:s'),

@@ -34,14 +34,14 @@ class WorkflowStateTransitionTest extends CIUnitTestCase
 
         // 1. Dapatkan atau buat OPD untuk pengujian
         $opd = $db->table('opd')->get(1)->getRowArray();
-        $idOpd = $opd['id_opd'] ?? 'test-opd-wf';
+        $idOpd = $opd['id_opd'] ?? null;
         if (!$opd) {
             $db->table('opd')->insert([
-                'id_opd'     => $idOpd,
                 'kode_opd'   => 'OPD-WF',
                 'nama_opd'   => 'Dinas Pengujian Workflow',
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
+            $idOpd = (int) $db->insertID();
         }
 
         $idTestSpt = 'spt-wf-test-' . time();
@@ -178,7 +178,7 @@ class WorkflowStateTransitionTest extends CIUnitTestCase
         // Periksa juga pending work summary
         $pendingOpd = null;
         foreach ($json3['pending_work_summary'] as $p) {
-            if ($p['id_opd'] === $idOpd) {
+            if ((string) $p['id_opd'] === (string) $idOpd) {
                 $pendingOpd = $p;
                 break;
             }

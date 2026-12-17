@@ -93,9 +93,13 @@ $statusData = $status_arsip_arsiparis ?? [
                                     <div class="text-dark fw-medium mb-1" style="line-height: 1.4;">
                                         <?= esc($spt['perihal'] ?? 'Tugas Alih Media Arsip') ?>
                                     </div>
-                                    <?php if (!empty($spt['tanggal_mulai']) || !empty($spt['tanggal_selesai'])) : ?>
+                                    <?php
+                                    $tglMulaiValid   = !empty($spt['tanggal_mulai']) && $spt['tanggal_mulai'] !== '0000-00-00';
+                                    $tglSelesaiValid = !empty($spt['tanggal_selesai']) && $spt['tanggal_selesai'] !== '0000-00-00';
+                                    ?>
+                                    <?php if ($tglMulaiValid || $tglSelesaiValid) : ?>
                                         <div class="text-muted small" style="font-size: 11px;">
-                                            Periode: <?= esc(date('d/m/Y', strtotime($spt['tanggal_mulai'] ?? 'now'))) ?> s/d <?= esc(date('d/m/Y', strtotime($spt['tanggal_selesai'] ?? 'now'))) ?>
+                                            Periode: <?= $tglMulaiValid ? esc(date('d/m/Y', strtotime($spt['tanggal_mulai']))) : '-' ?> s/d <?= $tglSelesaiValid ? esc(date('d/m/Y', strtotime($spt['tanggal_selesai']))) : '-' ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>

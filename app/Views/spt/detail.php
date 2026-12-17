@@ -194,7 +194,7 @@ if (!empty($pelaksana_list)) {
             $hasFileSpt   = !empty($spt['file_spt']);
             $isAutoPdfSpt = $hasFileSpt && str_starts_with(basename((string) $spt['file_spt']), 'spt_auto_');
             $isPimpinanSameOpd = in_array($user_role ?? session()->get('nama_role'), ['Pimpinan', 'Kepala_Dinas', 'Kepala Dinas'], true)
-                && (($spt['id_opd'] ?? null) === session()->get('id_opd'));
+                && ((string) ($spt['id_opd'] ?? '') === (string) session()->get('id_opd'));
             ?>
 
             <?php if ($hasFileSpt) : ?>

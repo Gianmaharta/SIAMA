@@ -114,9 +114,8 @@ class CreateArsipTable extends Migration
         
         // Add FULLTEXT index separately since CodeIgniter's forge doesn't natively support fulltext easily in all drivers via addKey
         // However, this is MySQL specific.
-        $db = \Config\Database::connect();
-        if ($db->DBDriver === 'MySQLi') {
-            $db->query('ALTER TABLE arsip ADD FULLTEXT INDEX search_index (nomor_arsip, nama_arsip, kurun_waktu)');
+        if ($this->db->DBDriver === 'MySQLi') {
+            $this->db->query('ALTER TABLE arsip ADD FULLTEXT INDEX search_index (nomor_arsip, nama_arsip, kurun_waktu)');
         }
     }
 

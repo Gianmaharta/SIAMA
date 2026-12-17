@@ -6,8 +6,9 @@ use CodeIgniter\Model;
 
 class ActivityLogModel extends Model
 {
-    protected $table      = 'activity_log';
-    protected $primaryKey = 'id';
+    protected $table            = 'activity_log';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
 
     // Tidak menggunakan BaseModel karena log bersifat read-only dari UI
     // dan tabel ini tidak memiliki kolom updated_at / created_by

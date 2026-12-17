@@ -25,7 +25,7 @@ class SwitchRoleTest extends CIUnitTestCase
         return \Config\Database::connect('tests');
     }
 
-    protected function sess(string $uid, string $email, string $nama, string $role, ?string $opd = null): array
+    protected function sess(string $uid, string $email, string $nama, string $role, int|string|null $opd = null): array
     {
         return [
             'user_id'             => $uid,
@@ -56,15 +56,15 @@ class SwitchRoleTest extends CIUnitTestCase
         $db = $this->db();
 
         // Buat role
-        $db->table('roles')->insert(['id_role' => 'r-super',     'nama_role' => 'Super_Admin']);
-        $db->table('roles')->insert(['id_role' => 'r-admin',     'nama_role' => 'Admin_Pemkab']);
-        $db->table('roles')->insert(['id_role' => 'r-opd',       'nama_role' => 'Admin_OPD']);
-        $db->table('roles')->insert(['id_role' => 'r-arsiparis',  'nama_role' => 'Arsiparis']);
-        $db->table('roles')->insert(['id_role' => 'r-kabid',      'nama_role' => 'Kepala_Bidang']);
-        $db->table('roles')->insert(['id_role' => 'r-pimpinan',   'nama_role' => 'Pimpinan']);
+        $db->table('roles')->insert(['id_role' => 1, 'nama_role' => 'Super_Admin']);
+        $db->table('roles')->insert(['id_role' => 2, 'nama_role' => 'Admin_Pemkab']);
+        $db->table('roles')->insert(['id_role' => 3, 'nama_role' => 'Admin_OPD']);
+        $db->table('roles')->insert(['id_role' => 4, 'nama_role' => 'Arsiparis']);
+        $db->table('roles')->insert(['id_role' => 5, 'nama_role' => 'Kepala_Bidang']);
+        $db->table('roles')->insert(['id_role' => 6, 'nama_role' => 'Pimpinan']);
 
         // Buat OPD
-        $db->table('opd')->insert(['id_opd' => 'opd-test', 'nama_opd' => 'Dinas Pertanian, Ketahanan Pangan dan Perikanan']);
+        $db->table('opd')->insert(['id_opd' => 1, 'nama_opd' => 'Dinas Pertanian, Ketahanan Pangan dan Perikanan']);
 
         // Buat user Super Admin
         $db->table('users')->insert([
@@ -72,7 +72,7 @@ class SwitchRoleTest extends CIUnitTestCase
             'email' => 'super@switch.test', 'password' => password_hash('Test123!', PASSWORD_DEFAULT),
             'id_opd' => null, 'is_active' => 1, 'is_default_password' => 0,
         ]);
-        $db->table('user_roles')->insert(['id_user' => 'super-admin-1', 'id_role' => 'r-super']);
+        $db->table('user_roles')->insert(['id_user' => 'super-admin-1', 'id_role' => 1]);
 
         // Buat user Admin Pemkab
         $db->table('users')->insert([
@@ -80,39 +80,39 @@ class SwitchRoleTest extends CIUnitTestCase
             'email' => 'admin@switch.test', 'password' => password_hash('Test123!', PASSWORD_DEFAULT),
             'id_opd' => null, 'is_active' => 1, 'is_default_password' => 0,
         ]);
-        $db->table('user_roles')->insert(['id_user' => 'admin-pemkab-1', 'id_role' => 'r-admin']);
+        $db->table('user_roles')->insert(['id_user' => 'admin-pemkab-1', 'id_role' => 2]);
 
         // Buat user Admin OPD
         $db->table('users')->insert([
             'id_user' => 'admin-opd-1', 'nama' => 'Admin OPD Target',
             'email' => 'opd@switch.test', 'password' => password_hash('Test123!', PASSWORD_DEFAULT),
-            'id_opd' => 'opd-test', 'is_active' => 1, 'is_default_password' => 0,
+            'id_opd' => 1, 'is_active' => 1, 'is_default_password' => 0,
         ]);
-        $db->table('user_roles')->insert(['id_user' => 'admin-opd-1', 'id_role' => 'r-opd']);
+        $db->table('user_roles')->insert(['id_user' => 'admin-opd-1', 'id_role' => 3]);
 
         // Buat user Arsiparis
         $db->table('users')->insert([
             'id_user' => 'arsiparis-1', 'nama' => 'Ni Luh Ayu (Arsiparis)',
             'email' => 'arsiparis@switch.test', 'password' => password_hash('Test123!', PASSWORD_DEFAULT),
-            'id_opd' => 'opd-test', 'is_active' => 1, 'is_default_password' => 0,
+            'id_opd' => 1, 'is_active' => 1, 'is_default_password' => 0,
         ]);
-        $db->table('user_roles')->insert(['id_user' => 'arsiparis-1', 'id_role' => 'r-arsiparis']);
+        $db->table('user_roles')->insert(['id_user' => 'arsiparis-1', 'id_role' => 4]);
 
         // Buat user Kepala Bidang
         $db->table('users')->insert([
             'id_user' => 'kabid-1', 'nama' => 'Ketut Sujana',
             'email' => 'kabid@switch.test', 'password' => password_hash('Test123!', PASSWORD_DEFAULT),
-            'id_opd' => 'opd-test', 'is_active' => 1, 'is_default_password' => 0,
+            'id_opd' => 1, 'is_active' => 1, 'is_default_password' => 0,
         ]);
-        $db->table('user_roles')->insert(['id_user' => 'kabid-1', 'id_role' => 'r-kabid']);
+        $db->table('user_roles')->insert(['id_user' => 'kabid-1', 'id_role' => 5]);
 
         // Buat user Pimpinan
         $db->table('users')->insert([
             'id_user' => 'pimpinan-1', 'nama' => 'I Made Pimpinan',
             'email' => 'pimpinan@switch.test', 'password' => password_hash('Test123!', PASSWORD_DEFAULT),
-            'id_opd' => 'opd-test', 'is_active' => 1, 'is_default_password' => 0,
+            'id_opd' => 1, 'is_active' => 1, 'is_default_password' => 0,
         ]);
-        $db->table('user_roles')->insert(['id_user' => 'pimpinan-1', 'id_role' => 'r-pimpinan']);
+        $db->table('user_roles')->insert(['id_user' => 'pimpinan-1', 'id_role' => 6]);
 
         return [
             'super_id'    => 'super-admin-1',

@@ -6,12 +6,22 @@ use CodeIgniter\Database\Migration;
 
 class CreateWebsiteSettingsAndSuperAdmin extends Migration
 {
-    private function uuidv4(): string
+    private function uuidv7(): string
     {
-        $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+        if (function_exists('generate_uuidv7')) {
+            return generate_uuidv7();
+        }
+        $ms = floor(microtime(true) * 1000.0);
+        $high16 = (int) floor($ms / 4294967296.0);
+        $rem32  = $ms - ($high16 * 4294967296.0);
+        $mid16  = (int) floor($rem32 / 65536.0);
+        $low16  = (int) fmod($rem32, 65536.0);
+        $timeBytes = pack('n3', $high16 & 0xffff, $mid16 & 0xffff, $low16 & 0xffff);
+        $seq = random_int(0, 0x0fff);
+        $verAndSeq = chr(0x70 | (($seq >> 8) & 0x0f)) . chr($seq & 0xff);
+        $randB = random_bytes(8);
+        $randB[0] = chr((ord($randB[0]) & 0x3f) | 0x80);
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($timeBytes . $verAndSeq . $randB), 4));
     }
 
     public function up()
@@ -76,11 +86,22 @@ class CreateWebsiteSettingsAndSuperAdmin extends Migration
         if ($this->db->tableExists('roles')) {
             $superRole = $this->db->table('roles')->where('nama_role', 'Super_Admin')->get()->getRowArray();
             if (!$superRole) {
-                $idRoleSuper = $this->uuidv4();
-                $this->db->table('roles')->insert([
-                    'id_role'   => $idRoleSuper,
-                    'nama_role' => 'Super_Admin',
-                ]);
+                $roleIdCol = $this->db->query(
+                    'SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+                    [$this->db->getDatabase(), 'roles', 'id_role']
+                )->getRowArray();
+                $isIntRole = in_array(strtolower((string) ($roleIdCol['DATA_TYPE'] ?? '')), ['int', 'bigint'], true);
+
+                if ($isIntRole) {
+                    $this->db->table('roles')->insert(['nama_role' => 'Super_Admin']);
+                    $idRoleSuper = (int) $this->db->insertID();
+                } else {
+                    $idRoleSuper = $this->uuidv7();
+                    $this->db->table('roles')->insert([
+                        'id_role'   => $idRoleSuper,
+                        'nama_role' => 'Super_Admin',
+                    ]);
+                }
             } else {
                 $idRoleSuper = $superRole['id_role'];
             }
@@ -89,7 +110,7 @@ class CreateWebsiteSettingsAndSuperAdmin extends Migration
             if ($this->db->tableExists('users') && $this->db->tableExists('user_roles')) {
                 $superUser = $this->db->table('users')->where('email', 'superadmin@siama.test')->get()->getRowArray();
                 if (!$superUser) {
-                    $idUserSuper = $this->uuidv4();
+                    $idUserSuper = $this->uuidv7();
                     $this->db->table('users')->insert([
                         'id_user'             => $idUserSuper,
                         'email'               => 'superadmin@siama.test',

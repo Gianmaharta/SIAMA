@@ -30,37 +30,37 @@ class PenilaianRevisionWorkflowTest extends CIUnitTestCase
         return \Config\Database::connect('tests');
     }
 
-    protected function uuidv4(): string
+    protected function uuidv7(): string
     {
-        $data    = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+        helper('uuid');
+        return generate_uuidv7();
     }
 
-    protected function getOrCreateRoleId(string $roleName): string
+    protected function uuidv4(): string
+    {
+        return $this->uuidv7();
+    }
+
+    protected function getOrCreateRoleId(string $roleName): int
     {
         $db  = $this->db();
         $row = $db->table('roles')->where('nama_role', $roleName)->get()->getRowArray();
         if ($row && !empty($row['id_role'])) {
-            return (string) $row['id_role'];
+            return (int) $row['id_role'];
         }
 
-        $idRole = $this->uuidv4();
         $db->table('roles')->insert([
-            'id_role'   => $idRole,
             'nama_role' => $roleName,
         ]);
 
-        return $idRole;
+        return (int) $db->insertID();
     }
 
-    protected function sess(string $userId, string $role, ?string $opdId = null, ?string $bidangId = null): array
+    protected function sess(string $userId, string $role, int|string|null $opdId = null, int|string|null $bidangId = null): array
     {
         return [
             'user_id'             => $userId,
-            'email'               => 'u_' . substr($userId, 0, 8) . '@buleleng.go.id',
+            'email'               => 'u_' . substr($userId, -8) . '@buleleng.go.id',
             'nama_lengkap'        => 'User Uji',
             'nama'                => 'User Uji',
             'nama_role'           => $role,
@@ -88,14 +88,29 @@ class PenilaianRevisionWorkflowTest extends CIUnitTestCase
     protected function seedFixture(): array
     {
         $db           = $this->db();
-        $idOpd        = $this->uuidv4();
-        $idBidang     = $this->uuidv4();
-        $idKlas       = $this->uuidv4();
-        $idAdminPem   = $this->uuidv4();
-        $idArsiparis  = $this->uuidv4();
-        $idArsip      = $this->uuidv4();
+        $idAdminPem   = $this->uuidv7();
+        $idArsiparis  = $this->uuidv7();
+        $idArsip      = $this->uuidv7();
         $adminRoleId  = $this->getOrCreateRoleId('Admin_Pemkab');
         $arsipRoleId  = $this->getOrCreateRoleId('Arsiparis');
+
+        $db->table('opd')->insert([
+            'kode_opd' => 'OPD_REV_' . substr(uniqid(), -4),
+            'nama_opd' => 'Dinas Kominfosanti Uji Revisi',
+        ]);
+        $idOpd = (int) $db->insertID();
+
+        $db->table('bidang')->insert([
+            'id_opd'      => $idOpd,
+            'nama_bidang' => 'Bidang Pengelolaan Arsip',
+        ]);
+        $idBidang = (int) $db->insertID();
+
+        $db->table('kode_klasifikasi')->insert([
+            'kode'             => '400.' . substr(uniqid(), -4),
+            'nama_klasifikasi' => 'Klasifikasi Uji',
+        ]);
+        $idKlas = (int) $db->insertID();
 
         $this->createdOpdIds[]    = $idOpd;
         $this->createdBidangIds[] = $idBidang;
@@ -104,26 +119,11 @@ class PenilaianRevisionWorkflowTest extends CIUnitTestCase
         $this->createdUserIds[]   = $idArsiparis;
         $this->createdArsipIds[]  = $idArsip;
 
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPD_REV_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Kominfosanti Uji Revisi',
-        ]);
-        $db->table('bidang')->insert([
-            'id_bidang'   => $idBidang,
-            'id_opd'      => $idOpd,
-            'nama_bidang' => 'Bidang Pengelolaan Arsip',
-        ]);
-        $db->table('kode_klasifikasi')->insert([
-            'id_kode_klasifikasi' => $idKlas,
-            'kode'                => '400.' . substr($idKlas, 0, 4),
-            'nama_klasifikasi'    => 'Klasifikasi Uji',
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idAdminPem,
                 'nama'      => 'Admin Pemkab Uji',
-                'email'     => 'admpem_' . substr($idAdminPem, 0, 6) . '@buleleng.go.id',
+                'email'     => 'admpem_' . substr($idAdminPem, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => null,
                 'id_bidang' => null,
@@ -132,7 +132,7 @@ class PenilaianRevisionWorkflowTest extends CIUnitTestCase
             [
                 'id_user'   => $idArsiparis,
                 'nama'      => 'Arsiparis Uji',
-                'email'     => 'arsip_' . substr($idArsiparis, 0, 6) . '@buleleng.go.id',
+                'email'     => 'arsip_' . substr($idArsiparis, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidang,

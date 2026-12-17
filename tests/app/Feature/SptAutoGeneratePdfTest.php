@@ -30,23 +30,20 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
 
     protected function uuidv4(): string
     {
-        $data    = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+        helper('uuid');
+        return generate_uuidv7();
     }
 
     protected function sess(
         string $userId,
         string $role,
-        ?string $opdId = null,
-        ?string $bidangId = null,
+        int|string|null $opdId = null,
+        int|string|null $bidangId = null,
         string $nama = 'Pengguna Uji'
     ): array {
         return [
             'user_id'             => $userId,
-            'email'               => 'test_' . substr($userId, 0, 8) . '@buleleng.go.id',
+            'email'               => 'test_' . substr($userId, -8) . '@buleleng.go.id',
             'nama_lengkap'        => $nama,
             'nama'                => $nama,
             'nama_role'           => $role,
@@ -93,53 +90,59 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
         parent::tearDown();
     }
 
-    protected function getOrCreateRoleId(string $roleName): string
+    protected function getOrCreateRoleId(string $roleName): int
     {
         $db  = $this->db();
         $row = $db->table('roles')->where('nama_role', $roleName)->get()->getRowArray();
         if ($row && !empty($row['id_role'])) {
-            return (string) $row['id_role'];
+            return (int) $row['id_role'];
         }
 
-        $idRole = $this->uuidv4();
         $db->table('roles')->insert([
-            'id_role'   => $idRole,
             'nama_role' => $roleName,
         ]);
 
-        return $idRole;
+        return (int) $db->insertID();
+    }
+
+    protected function createOpd(string $kode, string $nama, ?string $alamat = null): int
+    {
+        $db   = $this->db();
+        $data = ['kode_opd' => $kode, 'nama_opd' => $nama];
+        if ($alamat !== null) {
+            $data['alamat'] = $alamat;
+        }
+        $db->table('opd')->insert($data);
+        $id = (int) $db->insertID();
+        $this->createdOpdIds[] = $id;
+        return $id;
+    }
+
+    protected function createBidang(int $idOpd, string $nama): int
+    {
+        $db = $this->db();
+        $db->table('bidang')->insert(['id_opd' => $idOpd, 'nama_bidang' => $nama]);
+        $id = (int) $db->insertID();
+        $this->createdBidangIds[] = $id;
+        return $id;
     }
 
     public function testPimpinanCanAutoGenerateSptPdfWithManualFields(): void
     {
         $db          = $this->db();
-        $idOpd       = $this->uuidv4();
-        $idBidang    = $this->uuidv4();
+        $idOpd       = $this->createOpd('OPD_AUTO_' . substr(uniqid(), -4), 'Dinas Kominfosanti Uji', 'Jl. Pahlawan No. 1 Singaraja');
+        $idBidang    = $this->createBidang($idOpd, 'Bidang Persandian dan Statistik');
         $idPimpinan  = $this->uuidv4();
         $idKabid     = $this->uuidv4();
         $kabidRoleId = $this->getOrCreateRoleId('Kepala_Bidang');
 
-        $this->createdOpdIds[]    = $idOpd;
-        $this->createdBidangIds[] = $idBidang;
         $this->createdUserIds[]   = $idPimpinan;
         $this->createdUserIds[]   = $idKabid;
-
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPD_AUTO_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Kominfosanti Uji',
-            'alamat'   => 'Jl. Pahlawan No. 1 Singaraja',
-        ]);
-        $db->table('bidang')->insert([
-            'id_bidang'   => $idBidang,
-            'id_opd'      => $idOpd,
-            'nama_bidang' => 'Bidang Persandian dan Statistik',
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idPimpinan,
                 'nama'      => 'Drs. Pimpinan Uji, M.Si',
-                'email'     => 'pimpinan_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+                'email'     => 'pimpinan_' . substr($idPimpinan, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => null,
@@ -182,7 +185,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
 
         $this->assertSame($nomorSpt, $row['nomor_spt']);
         $this->assertSame($idKabid, $row['id_kabid_tujuan']);
-        $this->assertSame($idBidang, $row['id_bidang']);
+        $this->assertSame((string) $idBidang, (string) $row['id_bidang']);
         $this->assertSame('2026-12-09', $row['tanggal_spt']);
         $this->assertSame('Pelaksanaan alih media arsip inaktif tahun 2026', $row['perihal']);
         $this->assertSame('2026-12-10', $row['tanggal_mulai']);
@@ -199,7 +202,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
 
     public function testStoreRejectsMissingManualNomorSptOrInvalidDateRange(): void
     {
-        $idOpd      = $this->uuidv4();
+        $idOpd      = $this->createOpd('OPD_ERR_' . substr(uniqid(), -4), 'Dinas Validasi');
         $idPimpinan = $this->uuidv4();
         $session    = $this->sess($idPimpinan, 'Pimpinan', $idOpd);
 
@@ -218,18 +221,12 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
         // 2. Invalid date range (tanggal_selesai < tanggal_mulai)
         $idKabid     = $this->uuidv4();
         $kabidRoleId = $this->getOrCreateRoleId('Kepala_Bidang');
-        $this->createdOpdIds[]  = $idOpd;
         $this->createdUserIds[] = $idKabid;
         $db = $this->db();
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPD_ERR_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Validasi',
-        ]);
         $db->table('users')->insert([
             'id_user'   => $idKabid,
             'nama'      => 'Kabid Validasi',
-            'email'     => 'kabval_' . substr($idKabid, 0, 6) . '@buleleng.go.id',
+            'email'     => 'kabval_' . substr($idKabid, -8) . '@buleleng.go.id',
             'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
             'id_opd'    => $idOpd,
             'is_active' => 1,
@@ -255,29 +252,23 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testStoreRejectsMissingOrInvalidKabidTujuan(): void
     {
         $db          = $this->db();
-        $idOpdA      = $this->uuidv4();
-        $idOpdB      = $this->uuidv4();
+        $idOpdA      = $this->createOpd('OPDKA_' . substr(uniqid(), -4), 'Dinas A');
+        $idOpdB      = $this->createOpd('OPDKB_' . substr(uniqid(), -4), 'Dinas B');
         $idPimpinan  = $this->uuidv4();
         $idKabidB    = $this->uuidv4();
         $idNonKabid  = $this->uuidv4();
         $kabidRoleId = $this->getOrCreateRoleId('Kepala_Bidang');
         $arsipRoleId = $this->getOrCreateRoleId('Arsiparis');
 
-        $this->createdOpdIds[]  = $idOpdA;
-        $this->createdOpdIds[]  = $idOpdB;
         $this->createdUserIds[] = $idPimpinan;
         $this->createdUserIds[] = $idKabidB;
         $this->createdUserIds[] = $idNonKabid;
 
-        $db->table('opd')->insertBatch([
-            ['id_opd' => $idOpdA, 'kode_opd' => 'OPDKA_' . substr($idOpdA, 0, 4), 'nama_opd' => 'Dinas A'],
-            ['id_opd' => $idOpdB, 'kode_opd' => 'OPDKB_' . substr($idOpdB, 0, 4), 'nama_opd' => 'Dinas B'],
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idPimpinan,
                 'nama'      => 'Pimpinan A',
-                'email'     => 'pima_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+                'email'     => 'pima_' . substr($idPimpinan, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpdA,
                 'is_active' => 1,
@@ -285,7 +276,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idKabidB,
                 'nama'      => 'Kabid OPD Lain',
-                'email'     => 'kab_b_' . substr($idKabidB, 0, 6) . '@buleleng.go.id',
+                'email'     => 'kab_b_' . substr($idKabidB, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpdB,
                 'is_active' => 1,
@@ -293,7 +284,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idNonKabid,
                 'nama'      => 'Bukan Kabid',
-                'email'     => 'nonkab_' . substr($idNonKabid, 0, 6) . '@buleleng.go.id',
+                'email'     => 'nonkab_' . substr($idNonKabid, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpdA,
                 'is_active' => 1,
@@ -355,33 +346,21 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testAssignArsiparisRefreshesAutoGeneratedSptPdf(): void
     {
         $db          = $this->db();
-        $idOpd       = $this->uuidv4();
-        $idBidang    = $this->uuidv4();
+        $idOpd       = $this->createOpd('OPD_ASG_' . substr(uniqid(), -4), 'Dinas Arsip Uji');
+        $idBidang    = $this->createBidang($idOpd, 'Bidang Pengelolaan Arsip');
         $idPimpinan  = $this->uuidv4();
         $idKabid     = $this->uuidv4();
         $idArsiparis = $this->uuidv4();
 
-        $this->createdOpdIds[]    = $idOpd;
-        $this->createdBidangIds[] = $idBidang;
         $this->createdUserIds[]   = $idPimpinan;
         $this->createdUserIds[]   = $idKabid;
         $this->createdUserIds[]   = $idArsiparis;
 
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPD_ASG_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Arsip Uji',
-        ]);
-        $db->table('bidang')->insert([
-            'id_bidang'   => $idBidang,
-            'id_opd'      => $idOpd,
-            'nama_bidang' => 'Bidang Pengelolaan Arsip',
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idPimpinan,
                 'nama'      => 'Pimpinan Dinas Arsip',
-                'email'     => 'pim_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+                'email'     => 'pim_' . substr($idPimpinan, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => null,
@@ -390,7 +369,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idKabid,
                 'nama'      => 'Kabid Pengelolaan',
-                'email'     => 'kab_' . substr($idKabid, 0, 6) . '@buleleng.go.id',
+                'email'     => 'kab_' . substr($idKabid, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidang,
@@ -399,7 +378,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idArsiparis,
                 'nama'      => 'Arsiparis Handal',
-                'email'     => 'ars_' . substr($idArsiparis, 0, 6) . '@buleleng.go.id',
+                'email'     => 'ars_' . substr($idArsiparis, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidang,
@@ -449,24 +428,18 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testCetakSptStreamsValidPdfForAuthorizedOpdAndBlocksOtherOpd(): void
     {
         $db         = $this->db();
-        $idOpdA     = $this->uuidv4();
-        $idOpdB     = $this->uuidv4();
+        $idOpdA     = $this->createOpd('OPDA_' . substr(uniqid(), -4), 'Dinas A');
+        $idOpdB     = $this->createOpd('OPDB_' . substr(uniqid(), -4), 'Dinas B');
         $idPimpinan = $this->uuidv4();
         $idSpt      = $this->uuidv4();
 
-        $this->createdOpdIds[]  = $idOpdA;
-        $this->createdOpdIds[]  = $idOpdB;
         $this->createdUserIds[] = $idPimpinan;
         $this->createdSptIds[]  = $idSpt;
 
-        $db->table('opd')->insertBatch([
-            ['id_opd' => $idOpdA, 'kode_opd' => 'OPDA_' . substr($idOpdA, 0, 4), 'nama_opd' => 'Dinas A'],
-            ['id_opd' => $idOpdB, 'kode_opd' => 'OPDB_' . substr($idOpdB, 0, 4), 'nama_opd' => 'Dinas B'],
-        ]);
         $db->table('users')->insert([
             'id_user'   => $idPimpinan,
             'nama'      => 'Pimpinan Dinas A',
-            'email'     => 'pima_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+            'email'     => 'pima_' . substr($idPimpinan, -8) . '@buleleng.go.id',
             'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
             'id_opd'    => $idOpdA,
             'is_active' => 1,
@@ -501,23 +474,17 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testRegeneratePdfAllowedForSameOpdPimpinanAndBlockedForNonPimpinan(): void
     {
         $db         = $this->db();
-        $idOpd      = $this->uuidv4();
+        $idOpd      = $this->createOpd('OPDR_' . substr(uniqid(), -4), 'Dinas Regenerate Uji');
         $idPimpinan = $this->uuidv4();
         $idSpt      = $this->uuidv4();
 
-        $this->createdOpdIds[]  = $idOpd;
         $this->createdUserIds[] = $idPimpinan;
         $this->createdSptIds[]  = $idSpt;
 
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPDR_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Regenerate Uji',
-        ]);
         $db->table('users')->insert([
             'id_user'   => $idPimpinan,
             'nama'      => 'Pimpinan Regenerate',
-            'email'     => 'pimr_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+            'email'     => 'pimr_' . substr($idPimpinan, -8) . '@buleleng.go.id',
             'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
             'id_opd'    => $idOpd,
             'is_active' => 1,
@@ -558,37 +525,25 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testKabidScopingOnlyTargetedKabidSeesNotifiedAndCanAssignSpt(): void
     {
         $db          = $this->db();
-        $idOpd       = $this->uuidv4();
-        $idBidangA   = $this->uuidv4();
-        $idBidangB   = $this->uuidv4();
+        $idOpd       = $this->createOpd('OPD_SCP_' . substr(uniqid(), -4), 'Dinas Multi Bidang');
+        $idBidangA   = $this->createBidang($idOpd, 'Bidang A (Tujuan)');
+        $idBidangB   = $this->createBidang($idOpd, 'Bidang B (Lain)');
         $idPimpinan  = $this->uuidv4();
         $idKabidA    = $this->uuidv4();
         $idKabidB    = $this->uuidv4();
         $idArsiparis = $this->uuidv4();
         $kabidRoleId = $this->getOrCreateRoleId('Kepala_Bidang');
 
-        $this->createdOpdIds[]    = $idOpd;
-        $this->createdBidangIds[] = $idBidangA;
-        $this->createdBidangIds[] = $idBidangB;
         $this->createdUserIds[]   = $idPimpinan;
         $this->createdUserIds[]   = $idKabidA;
         $this->createdUserIds[]   = $idKabidB;
         $this->createdUserIds[]   = $idArsiparis;
 
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPD_SCP_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Multi Bidang',
-        ]);
-        $db->table('bidang')->insertBatch([
-            ['id_bidang' => $idBidangA, 'id_opd' => $idOpd, 'nama_bidang' => 'Bidang A (Tujuan)'],
-            ['id_bidang' => $idBidangB, 'id_opd' => $idOpd, 'nama_bidang' => 'Bidang B (Lain)'],
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idPimpinan,
                 'nama'      => 'Pimpinan Multi Bidang',
-                'email'     => 'pim_mb_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+                'email'     => 'pim_mb_' . substr($idPimpinan, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => null,
@@ -597,7 +552,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idKabidA,
                 'nama'      => 'Kabid Bidang A',
-                'email'     => 'kaba_' . substr($idKabidA, 0, 6) . '@buleleng.go.id',
+                'email'     => 'kaba_' . substr($idKabidA, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidangA,
@@ -606,7 +561,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idKabidB,
                 'nama'      => 'Kabid Bidang B',
-                'email'     => 'kabb_' . substr($idKabidB, 0, 6) . '@buleleng.go.id',
+                'email'     => 'kabb_' . substr($idKabidB, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidangB,
@@ -615,7 +570,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idArsiparis,
                 'nama'      => 'Arsiparis Bidang A',
-                'email'     => 'arsa_' . substr($idArsiparis, 0, 6) . '@buleleng.go.id',
+                'email'     => 'arsa_' . substr($idArsiparis, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidangA,
@@ -680,33 +635,20 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testAutoGeneratedSptHasTteBarcodePdfAndPublicVerification(): void
     {
         $db         = $this->db();
-        $idOpd      = $this->uuidv4();
-        $idBidang   = $this->uuidv4();
+        $idOpd      = $this->createOpd('OPD_TTE_' . substr(uniqid(), -4), 'Dinas Pariwisata', 'Jl. Veteran No. 23 Singaraja');
+        $idBidang   = $this->createBidang($idOpd, 'Bidang Destinasi Pariwisata');
         $idPimpinan = $this->uuidv4();
         $idKabid    = $this->uuidv4();
         $kabidRole  = $this->getOrCreateRoleId('Kepala_Bidang');
 
-        $this->createdOpdIds[]    = $idOpd;
-        $this->createdBidangIds[] = $idBidang;
         $this->createdUserIds[]   = $idPimpinan;
         $this->createdUserIds[]   = $idKabid;
 
-        $db->table('opd')->insert([
-            'id_opd'   => $idOpd,
-            'kode_opd' => 'OPD_TTE_' . substr($idOpd, 0, 4),
-            'nama_opd' => 'Dinas Pariwisata',
-            'alamat'   => 'Jl. Veteran No. 23 Singaraja',
-        ]);
-        $db->table('bidang')->insert([
-            'id_bidang'   => $idBidang,
-            'id_opd'      => $idOpd,
-            'nama_bidang' => 'Bidang Destinasi Pariwisata',
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idPimpinan,
                 'nama'      => 'Gede Pimpinan Dispar',
-                'email'     => 'pimtte_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+                'email'     => 'pimtte_' . substr($idPimpinan, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => null,
@@ -715,7 +657,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idKabid,
                 'nama'      => 'Kadek Kabid Dispar',
-                'email'     => 'kabtte_' . substr($idKabid, 0, 6) . '@buleleng.go.id',
+                'email'     => 'kabtte_' . substr($idKabid, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpd,
                 'id_bidang' => $idBidang,
@@ -784,33 +726,21 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
     public function testPimpinanCanDeleteSptAndNonPimpinanOrLinkedSptIsBlocked(): void
     {
         $db         = $this->db();
-        $idOpdA     = $this->uuidv4();
-        $idOpdB     = $this->uuidv4();
-        $idBidang   = $this->uuidv4();
+        $idOpdA     = $this->createOpd('OPDDA_' . substr(uniqid(), -4), 'Dinas Hapus A');
+        $idOpdB     = $this->createOpd('OPDDB_' . substr(uniqid(), -4), 'Dinas Hapus B');
+        $idBidang   = $this->createBidang($idOpdA, 'Bidang Hapus');
         $idPimpinan = $this->uuidv4();
         $idKabid    = $this->uuidv4();
         $kabidRole  = $this->getOrCreateRoleId('Kepala_Bidang');
 
-        $this->createdOpdIds[]    = $idOpdA;
-        $this->createdOpdIds[]    = $idOpdB;
-        $this->createdBidangIds[] = $idBidang;
         $this->createdUserIds[]   = $idPimpinan;
         $this->createdUserIds[]   = $idKabid;
 
-        $db->table('opd')->insertBatch([
-            ['id_opd' => $idOpdA, 'kode_opd' => 'OPDDA_' . substr($idOpdA, 0, 4), 'nama_opd' => 'Dinas Hapus A'],
-            ['id_opd' => $idOpdB, 'kode_opd' => 'OPDDB_' . substr($idOpdB, 0, 4), 'nama_opd' => 'Dinas Hapus B'],
-        ]);
-        $db->table('bidang')->insert([
-            'id_bidang'   => $idBidang,
-            'id_opd'      => $idOpdA,
-            'nama_bidang' => 'Bidang Hapus',
-        ]);
         $db->table('users')->insertBatch([
             [
                 'id_user'   => $idPimpinan,
                 'nama'      => 'Pimpinan Hapus',
-                'email'     => 'pimdel_' . substr($idPimpinan, 0, 6) . '@buleleng.go.id',
+                'email'     => 'pimdel_' . substr($idPimpinan, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpdA,
                 'id_bidang' => null,
@@ -819,7 +749,7 @@ class SptAutoGeneratePdfTest extends CIUnitTestCase
             [
                 'id_user'   => $idKabid,
                 'nama'      => 'Kabid Hapus',
-                'email'     => 'kabdel_' . substr($idKabid, 0, 6) . '@buleleng.go.id',
+                'email'     => 'kabdel_' . substr($idKabid, -8) . '@buleleng.go.id',
                 'password'  => password_hash('Pass123!', PASSWORD_DEFAULT),
                 'id_opd'    => $idOpdA,
                 'id_bidang' => $idBidang,

@@ -51,25 +51,25 @@ class NotificationWorkflowTest extends CIUnitTestCase
         $db = $this->db();
 
         // 1. Roles
-        $db->table('roles')->insert(['id_role' => 'r-admin-pemkab', 'nama_role' => 'Admin_Pemkab']);
-        $db->table('roles')->insert(['id_role' => 'r-admin-opd',    'nama_role' => 'Admin_OPD']);
-        $db->table('roles')->insert(['id_role' => 'r-pimpinan',     'nama_role' => 'Pimpinan']);
-        $db->table('roles')->insert(['id_role' => 'r-kabid',        'nama_role' => 'Kepala_Bidang']);
-        $db->table('roles')->insert(['id_role' => 'r-arsiparis',    'nama_role' => 'Arsiparis']);
+        $db->table('roles')->insert(['id_role' => 1, 'nama_role' => 'Admin_Pemkab']);
+        $db->table('roles')->insert(['id_role' => 2, 'nama_role' => 'Admin_OPD']);
+        $db->table('roles')->insert(['id_role' => 3, 'nama_role' => 'Pimpinan']);
+        $db->table('roles')->insert(['id_role' => 4, 'nama_role' => 'Kepala_Bidang']);
+        $db->table('roles')->insert(['id_role' => 5, 'nama_role' => 'Arsiparis']);
 
         // 2. OPD
-        $db->table('opd')->insert(['id_opd' => 'opd-1', 'nama_opd' => 'Dinas Komunikasi dan Informatika']);
-        $db->table('opd')->insert(['id_opd' => 'opd-2', 'nama_opd' => 'Dinas Pendidikan']);
+        $db->table('opd')->insert(['id_opd' => 1, 'nama_opd' => 'Dinas Komunikasi dan Informatika']);
+        $db->table('opd')->insert(['id_opd' => 2, 'nama_opd' => 'Dinas Pendidikan']);
 
         // 3. Users
         $users = [
-            ['id_user' => 'u-admin-pemkab', 'nama' => 'Admin Pemkab', 'email' => 'adm.pemkab@test.com', 'id_opd' => null, 'r' => 'r-admin-pemkab'],
-            ['id_user' => 'u-admin-opd', 'nama' => 'Admin OPD', 'email' => 'adm.opd@test.com', 'id_opd' => 'opd-1', 'r' => 'r-admin-opd'],
-            ['id_user' => 'u-pimpinan', 'nama' => 'Kepala Dinas', 'email' => 'pimpinan@test.com', 'id_opd' => 'opd-1', 'r' => 'r-pimpinan'],
-            ['id_user' => 'u-kabid', 'nama' => 'Kepala Bidang TI', 'email' => 'kabid@test.com', 'id_opd' => 'opd-1', 'r' => 'r-kabid'],
-            ['id_user' => 'u-arsiparis', 'nama' => 'Arsiparis Utama', 'email' => 'arsiparis@test.com', 'id_opd' => 'opd-1', 'r' => 'r-arsiparis'],
-            ['id_user' => 'u-arsiparis-lain', 'nama' => 'Arsiparis Lain', 'email' => 'arsiparis2@test.com', 'id_opd' => 'opd-1', 'r' => 'r-arsiparis'],
-            ['id_user' => 'u-kabid-opd2', 'nama' => 'Kabid OPD Lain', 'email' => 'kabid2@test.com', 'id_opd' => 'opd-2', 'r' => 'r-kabid'],
+            ['id_user' => 'u-admin-pemkab', 'nama' => 'Admin Pemkab', 'email' => 'adm.pemkab@test.com', 'id_opd' => null, 'r' => 1],
+            ['id_user' => 'u-admin-opd', 'nama' => 'Admin OPD', 'email' => 'adm.opd@test.com', 'id_opd' => 1, 'r' => 2],
+            ['id_user' => 'u-pimpinan', 'nama' => 'Kepala Dinas', 'email' => 'pimpinan@test.com', 'id_opd' => 1, 'r' => 3],
+            ['id_user' => 'u-kabid', 'nama' => 'Kepala Bidang TI', 'email' => 'kabid@test.com', 'id_opd' => 1, 'r' => 4],
+            ['id_user' => 'u-arsiparis', 'nama' => 'Arsiparis Utama', 'email' => 'arsiparis@test.com', 'id_opd' => 1, 'r' => 5],
+            ['id_user' => 'u-arsiparis-lain', 'nama' => 'Arsiparis Lain', 'email' => 'arsiparis2@test.com', 'id_opd' => 1, 'r' => 5],
+            ['id_user' => 'u-kabid-opd2', 'nama' => 'Kabid OPD Lain', 'email' => 'kabid2@test.com', 'id_opd' => 2, 'r' => 4],
         ];
 
         foreach ($users as $u) {
@@ -89,7 +89,7 @@ class NotificationWorkflowTest extends CIUnitTestCase
         }
 
         return [
-            'opd_id'         => 'opd-1',
+            'opd_id'         => 1,
             'pemkab_id'      => 'u-admin-pemkab',
             'admin_id'       => 'u-admin-opd',
             'pimpinan'       => 'u-pimpinan',

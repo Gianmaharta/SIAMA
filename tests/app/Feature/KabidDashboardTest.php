@@ -131,23 +131,22 @@ class KabidDashboardTest extends CIUnitTestCase
         
         // Ambil atau buat data OPD dan Bidang pengujian
         $opd = $db->table('opd')->get(1)->getRowArray();
-        $idOpd = $opd['id_opd'] ?? 'opd-test-' . time();
-        if (empty($opd['id_opd'])) {
+        $idOpd = $opd['id_opd'] ?? null;
+        if (empty($idOpd)) {
             $db->table('opd')->insert([
-                'id_opd'     => $idOpd,
                 'kode_opd'   => 'OPD-TEST',
                 'nama_opd'   => 'Dinas Pengujian Kabid',
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
+            $idOpd = (int) $db->insertID();
         }
 
-        $idBidang = uniqid('bidang-test-');
         $db->table('bidang')->insert([
-            'id_bidang'   => $idBidang,
             'id_opd'      => $idOpd,
             'nama_bidang' => 'Bidang Kearsipan Dinamis',
             'created_at'  => date('Y-m-d H:i:s'),
         ]);
+        $idBidang = (int) $db->insertID();
 
         // Buat user Kabid
         $idKabid = 'user-kabid-test-' . time();
@@ -281,38 +280,34 @@ class KabidDashboardTest extends CIUnitTestCase
         $db = \Config\Database::connect();
 
         // 1. Buat OPD A & OPD B
-        $idOpdA = uniqid('opd-a-');
         $db->table('opd')->insert([
-            'id_opd'     => $idOpdA,
             'kode_opd'   => 'OPD-A-' . substr(uniqid(), 0, 4),
             'nama_opd'   => 'Dinas Kesehatan Daerah',
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+        $idOpdA = (int) $db->insertID();
 
-        $idOpdB = uniqid('opd-b-');
         $db->table('opd')->insert([
-            'id_opd'     => $idOpdB,
             'kode_opd'   => 'OPD-B-' . substr(uniqid(), 0, 4),
             'nama_opd'   => 'Dinas Pendidikan Daerah',
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+        $idOpdB = (int) $db->insertID();
 
         // 2. Buat Bidang di masing-masing OPD
-        $idBidangA = uniqid('bidang-a-');
         $db->table('bidang')->insert([
-            'id_bidang'   => $idBidangA,
             'id_opd'      => $idOpdA,
             'nama_bidang' => 'Bidang Pelayanan Kesehatan',
             'created_at'  => date('Y-m-d H:i:s'),
         ]);
+        $idBidangA = (int) $db->insertID();
 
-        $idBidangB = uniqid('bidang-b-');
         $db->table('bidang')->insert([
-            'id_bidang'   => $idBidangB,
             'id_opd'      => $idOpdB,
             'nama_bidang' => 'Bidang Kurikulum Pendidikan',
             'created_at'  => date('Y-m-d H:i:s'),
         ]);
+        $idBidangB = (int) $db->insertID();
 
         // 3. User Kabid A
         $idKabidA = uniqid('user-kabid-a-');

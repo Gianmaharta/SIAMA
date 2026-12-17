@@ -23,14 +23,6 @@ class UserController extends BaseController
         helper(['logger', 'setting']);
     }
 
-    private function uuidv4(): string
-    {
-        $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
-    }
-
     private function generateRandomPassword(int $length = 10): string
     {
         $upper   = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -301,7 +293,7 @@ class UserController extends BaseController
             $plainPassword = get_setting('default_password', 'Admin123!');
         }
 
-        $userId = $this->uuidv4();
+        $userId = generate_uuidv7();
         $userData = [
             'id_user'             => $userId,
             'nama'                => $this->request->getPost('nama'),
@@ -372,7 +364,7 @@ class UserController extends BaseController
                 return redirect()->to('/users')->with('error', 'Akses Ditolak.');
             }
         } elseif ($role === 'Admin_OPD') {
-            if ($user['id_opd'] !== $idOpd || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
+            if ((string) ($user['id_opd'] ?? '') !== (string) ($idOpd ?? '') || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
                 return redirect()->to('/users')->with('error', 'Akses Ditolak.');
             }
         }
@@ -416,7 +408,7 @@ class UserController extends BaseController
                 return redirect()->to('/users')->with('error', 'Akses Ditolak: Anda tidak dapat mengelola akun Super Admin.');
             }
         } elseif ($roleLogin === 'Admin_OPD') {
-            if ($user['id_opd'] !== $idOpdSession || in_array($existingRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true) || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
+            if ((string) ($user['id_opd'] ?? '') !== (string) ($idOpdSession ?? '') || in_array($existingRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true) || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
                 return redirect()->to('/users')->with('error', 'Akses Ditolak.');
             }
         }
@@ -520,7 +512,7 @@ class UserController extends BaseController
             }
             return redirect()->to('/users')->with('error', $msg);
         } elseif ($roleLogin === 'Admin_OPD') {
-            if ($user['id_opd'] !== $idOpd || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
+            if ((string) ($user['id_opd'] ?? '') !== (string) ($idOpd ?? '') || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
                 $msg = 'Akses Ditolak.';
                 if ($isAjax) {
                     return $this->response->setJSON(['status' => 'error', 'message' => $msg])->setStatusCode(403);
@@ -571,7 +563,7 @@ class UserController extends BaseController
         if ($roleLogin === 'Admin_Pemkab') {
             // Admin Pemkab dapat menghapus user di bawah Super Admin
         } elseif ($roleLogin === 'Admin_OPD') {
-            if ($user['id_opd'] !== $idOpd || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
+            if ((string) ($user['id_opd'] ?? '') !== (string) ($idOpd ?? '') || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
                 return redirect()->to('/users')->with('error', 'Akses Ditolak.');
             }
         }
@@ -608,7 +600,7 @@ class UserController extends BaseController
                 return redirect()->to('/users')->with('error', 'Akses Ditolak.');
             }
         } elseif ($roleLogin === 'Admin_OPD') {
-            if ($user['id_opd'] !== $idOpd || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
+            if ((string) ($user['id_opd'] ?? '') !== (string) ($idOpd ?? '') || in_array($targetRoleName, ['Super_Admin', 'Super Admin', 'Admin_Pemkab', 'Admin_OPD'], true)) {
                 return redirect()->to('/users')->with('error', 'Akses Ditolak.');
             }
         }

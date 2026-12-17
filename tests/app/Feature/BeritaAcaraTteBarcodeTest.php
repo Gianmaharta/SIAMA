@@ -20,11 +20,9 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
         $this->roleIds = $this->seedCoreRoles();
     }
 
-    private function createOpdRecord(string $namaOpd, string $alamat): string
+    private function createOpdRecord(string $namaOpd, string $alamat): int
     {
-        $idOpd = $this->uuidv4();
         $this->db()->table('opd')->insert([
-            'id_opd'           => $idOpd,
             'kode_opd'         => 'OPD-' . substr(bin2hex(random_bytes(3)), 0, 6),
             'nama_opd'         => $namaOpd,
             'alamat'           => $alamat,
@@ -33,15 +31,15 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
             'created_at'       => date('Y-m-d H:i:s'),
         ]);
 
-        return $idOpd;
+        return (int) $this->db()->insertID();
     }
 
-    private function createUserRecord(string $idOpd, string $nama, string $emailPrefix): string
+    private function createUserRecord(int $idOpd, string $nama, string $emailPrefix): string
     {
-        $idUser = $this->uuidv4();
+        $idUser = $this->uuidv7();
         $this->db()->table('users')->insert([
             'id_user'             => $idUser,
-            'email'               => $emailPrefix . '.' . substr($idUser, 0, 6) . '@buleleng.test',
+            'email'               => $emailPrefix . '.' . substr($idUser, -8) . '@buleleng.test',
             'password'            => password_hash('Secret123!', PASSWORD_BCRYPT),
             'nama'                => $nama,
             'id_opd'              => $idOpd,
@@ -61,15 +59,14 @@ class BeritaAcaraTteBarcodeTest extends SiamaTestCase
         $idKabid     = $this->createUserRecord($idOpd, 'Made Kabid Verifikator', 'kabid');
         $idPimpinan  = $this->createUserRecord($idOpd, 'Drs. Ketut Pimpinan', 'pimpinan');
 
-        $idBa    = $this->uuidv4();
-        $idArsip = $this->uuidv4();
-        $idKlas  = $this->uuidv4();
+        $idBa    = $this->uuidv7();
+        $idArsip = $this->uuidv7();
 
         $db->table('kode_klasifikasi')->insert([
-            'id_kode_klasifikasi' => $idKlas,
-            'kode'                => '400.1.' . substr(bin2hex(random_bytes(2)), 0, 3),
-            'nama_klasifikasi'    => 'Kearsipan Umum',
+            'kode'             => '400.1.' . substr(bin2hex(random_bytes(2)), 0, 3),
+            'nama_klasifikasi' => 'Kearsipan Umum',
         ]);
+        $idKlas = (int) $db->insertID();
 
         $db->table('arsip')->insert([
             'id_arsip'            => $idArsip,

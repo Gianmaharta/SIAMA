@@ -147,9 +147,9 @@ class UserApiDocs
                     properties: [
                         new OA\Property(property: 'nama', type: 'string', example: 'Budi Santoso'),
                         new OA\Property(property: 'email', type: 'string', format: 'email', example: 'budi@buleleng.go.id'),
-                        new OA\Property(property: 'id_role', type: 'string', description: 'UUID role dari tabel roles'),
-                        new OA\Property(property: 'id_opd', type: 'string', description: 'UUID OPD (wajib untuk peran tingkat OPD)'),
-                        new OA\Property(property: 'id_bidang', type: 'string', description: 'UUID Bidang (untuk Kepala_Bidang / Arsiparis)'),
+                        new OA\Property(property: 'id_role', type: 'integer', description: 'ID role Auto Increment dari tabel roles'),
+                        new OA\Property(property: 'id_opd', type: 'integer', description: 'ID OPD Auto Increment (wajib untuk peran tingkat OPD)'),
+                        new OA\Property(property: 'id_bidang', type: 'integer', description: 'ID Bidang Auto Increment (untuk Kepala_Bidang / Arsiparis)'),
                         new OA\Property(property: 'password_option', type: 'string', enum: ['default', 'random'], default: 'default'),
                     ]
                 )
@@ -191,9 +191,9 @@ class ArsipApiDocs
                     properties: [
                         new OA\Property(property: 'nomor_arsip', type: 'string', example: 'ARS/001/2026'),
                         new OA\Property(property: 'nama_arsip', type: 'string', example: 'Laporan Keuangan Tahun 2026'),
-                        new OA\Property(property: 'id_kode_klasifikasi', type: 'string'),
-                        new OA\Property(property: 'id_bidang', type: 'string'),
-                        new OA\Property(property: 'id_spt', type: 'string'),
+                        new OA\Property(property: 'id_kode_klasifikasi', type: 'integer'),
+                        new OA\Property(property: 'id_bidang', type: 'integer'),
+                        new OA\Property(property: 'id_spt', type: 'string', description: 'UUID v7 SPT'),
                         new OA\Property(property: 'kurun_waktu', type: 'string', example: '2026'),
                         new OA\Property(property: 'jumlah', type: 'integer', example: 1),
                         new OA\Property(property: 'kondisi', type: 'string', enum: ['Baik', 'Rusak Ringan', 'Rusak Berat']),

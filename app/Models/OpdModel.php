@@ -8,13 +8,13 @@ class OpdModel extends BaseModel
 {
     protected $table            = 'opd';
     protected $primaryKey       = 'id_opd';
-    protected $useAutoIncrement = false;
+    protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = ['id_opd', 'kode_opd', 'nama_opd', 'nama_jenis', 'alamat', 'kuota_storage_mb', 'is_active', 'created_by', 'updated_by'];
 
-    protected $beforeInsert = ['generateUuid', 'setCreatedBy', 'ensureKodeOpd'];
+    protected $beforeInsert = ['setCreatedBy', 'ensureKodeOpd'];
 
     // Validasi
     protected $validationRules      = [

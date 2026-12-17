@@ -22,45 +22,28 @@ use CodeIgniter\Database\Seeder;
  */
 class MasterJraSeeder extends Seeder
 {
-    private function uuidv4(): string
-    {
-        $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
-    }
-
     public function run()
     {
-        $dataset = $this->getDataset();
+        $dataset  = $this->getDataset();
         $baseTime = strtotime('2026-01-01 00:00:00');
 
         // Ambil data existing agar idempotent & tidak merusak relasi FK pada tabel arsip
         $existingKlasRows = $this->db->table('kode_klasifikasi')->select('id_kode_klasifikasi, kode')->get()->getResultArray();
-        $existingKlasMap = [];
+        $existingKlasMap  = [];
         foreach ($existingKlasRows as $row) {
-            $existingKlasMap[trim((string) $row['kode'])] = $row['id_kode_klasifikasi'];
-        }
-
-        $existingJraRows = $this->db->table('jra')->select('id_jra, id_kode_klasifikasi')->get()->getResultArray();
-        $existingJraMap = [];
-        foreach ($existingJraRows as $row) {
-            $existingJraMap[$row['id_kode_klasifikasi']] = $row['id_jra'];
+            $existingKlasMap[trim((string) $row['kode'])] = (int) $row['id_kode_klasifikasi'];
         }
 
         $klasToInsert = [];
         $klasToUpdate = [];
-        $jraToInsert  = [];
-        $jraToUpdate  = [];
 
         foreach ($dataset as $idx => $item) {
-            $kode = $item['kode'];
+            $kode      = $item['kode'];
             $timestamp = date('Y-m-d H:i:s', $baseTime + $idx);
 
             if (isset($existingKlasMap[$kode])) {
-                $idKlasifikasi = $existingKlasMap[$kode];
                 $klasToUpdate[] = [
-                    'id_kode_klasifikasi' => $idKlasifikasi,
+                    'id_kode_klasifikasi' => $existingKlasMap[$kode],
                     'kode'                => $kode,
                     'nama_klasifikasi'    => $item['nama_klasifikasi'],
                     'deskripsi'           => $item['deskripsi'],
@@ -68,53 +51,13 @@ class MasterJraSeeder extends Seeder
                     'updated_at'          => $timestamp,
                 ];
             } else {
-                $idKlasifikasi = $this->uuidv4();
-                $existingKlasMap[$kode] = $idKlasifikasi;
                 $klasToInsert[] = [
-                    'id_kode_klasifikasi' => $idKlasifikasi,
-                    'kode'                => $kode,
-                    'nama_klasifikasi'    => $item['nama_klasifikasi'],
-                    'deskripsi'           => $item['deskripsi'],
-                    'created_at'          => $timestamp,
-                    'updated_at'          => $timestamp,
+                    'kode'             => $kode,
+                    'nama_klasifikasi' => $item['nama_klasifikasi'],
+                    'deskripsi'        => $item['deskripsi'],
+                    'created_at'       => $timestamp,
+                    'updated_at'       => $timestamp,
                 ];
-            }
-
-            if (!empty($item['jra'])) {
-                $jra = $item['jra'];
-                if (isset($existingJraMap[$idKlasifikasi])) {
-                    $jraToUpdate[] = [
-                        'id_jra'               => $existingJraMap[$idKlasifikasi],
-                        'id_kode_klasifikasi'  => $idKlasifikasi,
-                        'retensi_aktif'        => $jra['retensi_aktif'],
-                        'retensi_inaktif'      => $jra['retensi_inaktif'],
-                        'keterangan_retensi'   => $jra['keterangan_retensi'],
-                        'klasifikasi_keamanan' => $jra['klasifikasi_keamanan'],
-                        'hak_akses'            => $jra['hak_akses'],
-                        'akses_publik'         => $jra['akses_publik'],
-                        'dasar_pertimbangan'   => $jra['dasar_pertimbangan'],
-                        'unit_pengolah'        => $jra['unit_pengolah'],
-                        'created_at'           => $timestamp,
-                        'updated_at'           => $timestamp,
-                    ];
-                } else {
-                    $idJra = $this->uuidv4();
-                    $existingJraMap[$idKlasifikasi] = $idJra;
-                    $jraToInsert[] = [
-                        'id_jra'               => $idJra,
-                        'id_kode_klasifikasi'  => $idKlasifikasi,
-                        'retensi_aktif'        => $jra['retensi_aktif'],
-                        'retensi_inaktif'      => $jra['retensi_inaktif'],
-                        'keterangan_retensi'   => $jra['keterangan_retensi'],
-                        'klasifikasi_keamanan' => $jra['klasifikasi_keamanan'],
-                        'hak_akses'            => $jra['hak_akses'],
-                        'akses_publik'         => $jra['akses_publik'],
-                        'dasar_pertimbangan'   => $jra['dasar_pertimbangan'],
-                        'unit_pengolah'        => $jra['unit_pengolah'],
-                        'created_at'           => $timestamp,
-                        'updated_at'           => $timestamp,
-                    ];
-                }
             }
         }
 
@@ -130,6 +73,67 @@ class MasterJraSeeder extends Seeder
                 $this->db->table('kode_klasifikasi')->insertBatch($chunk);
             }
         }
+
+        // Reload ID kode_klasifikasi hasil Auto Increment
+        $allKlasRows = $this->db->table('kode_klasifikasi')->select('id_kode_klasifikasi, kode')->get()->getResultArray();
+        $klasMap     = [];
+        foreach ($allKlasRows as $row) {
+            $klasMap[trim((string) $row['kode'])] = (int) $row['id_kode_klasifikasi'];
+        }
+
+        $existingJraRows = $this->db->table('jra')->select('id_jra, id_kode_klasifikasi')->get()->getResultArray();
+        $existingJraMap  = [];
+        foreach ($existingJraRows as $row) {
+            $existingJraMap[(int) $row['id_kode_klasifikasi']] = (int) $row['id_jra'];
+        }
+
+        $jraToInsert = [];
+        $jraToUpdate = [];
+
+        foreach ($dataset as $idx => $item) {
+            if (empty($item['jra'])) {
+                continue;
+            }
+            $kode          = $item['kode'];
+            $idKlasifikasi = $klasMap[$kode] ?? null;
+            if ($idKlasifikasi === null) {
+                continue;
+            }
+            $timestamp = date('Y-m-d H:i:s', $baseTime + $idx);
+            $jra       = $item['jra'];
+
+            if (isset($existingJraMap[$idKlasifikasi])) {
+                $jraToUpdate[] = [
+                    'id_jra'               => $existingJraMap[$idKlasifikasi],
+                    'id_kode_klasifikasi'  => $idKlasifikasi,
+                    'retensi_aktif'        => $jra['retensi_aktif'],
+                    'retensi_inaktif'      => $jra['retensi_inaktif'],
+                    'keterangan_retensi'   => $jra['keterangan_retensi'],
+                    'klasifikasi_keamanan' => $jra['klasifikasi_keamanan'],
+                    'hak_akses'            => $jra['hak_akses'],
+                    'akses_publik'         => $jra['akses_publik'],
+                    'dasar_pertimbangan'   => $jra['dasar_pertimbangan'],
+                    'unit_pengolah'        => $jra['unit_pengolah'],
+                    'created_at'           => $timestamp,
+                    'updated_at'           => $timestamp,
+                ];
+            } else {
+                $jraToInsert[] = [
+                    'id_kode_klasifikasi'  => $idKlasifikasi,
+                    'retensi_aktif'        => $jra['retensi_aktif'],
+                    'retensi_inaktif'      => $jra['retensi_inaktif'],
+                    'keterangan_retensi'   => $jra['keterangan_retensi'],
+                    'klasifikasi_keamanan' => $jra['klasifikasi_keamanan'],
+                    'hak_akses'            => $jra['hak_akses'],
+                    'akses_publik'         => $jra['akses_publik'],
+                    'dasar_pertimbangan'   => $jra['dasar_pertimbangan'],
+                    'unit_pengolah'        => $jra['unit_pengolah'],
+                    'created_at'           => $timestamp,
+                    'updated_at'           => $timestamp,
+                ];
+            }
+        }
+
         if (!empty($jraToUpdate)) {
             foreach (array_chunk($jraToUpdate, 500) as $chunk) {
                 $this->db->table('jra')->updateBatch($chunk, 'id_jra');

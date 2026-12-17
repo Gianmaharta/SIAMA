@@ -86,7 +86,7 @@ class SptModel extends BaseModel
     }
 
     // Mendapatkan daftar SPT berdasarkan OPD (Terbaru di urutan paling atas)
-    public function getSptByOpd($id_opd, ?string $id_bidang = null, ?string $id_kabid = null)
+    public function getSptByOpd($id_opd, $id_bidang = null, ?string $id_kabid = null)
     {
         $builder = $this->select('spt.*, bidang.nama_bidang as nama_bidang_tujuan, u_kabid_tujuan.nama as nama_kabid_tujuan, (SELECT COUNT(a.id_arsip) FROM arsip a WHERE a.id_spt = spt.id_spt) as jumlah_arsip')
                         ->join('bidang', 'bidang.id_bidang = spt.id_bidang', 'left')

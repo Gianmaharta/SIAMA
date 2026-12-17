@@ -135,7 +135,7 @@ class NotificationModel extends BaseModel
         }
 
         if (empty($data['id_notification'])) {
-            $data['id_notification'] = $this->generateUuidV4();
+            $data['id_notification'] = generate_uuidv7();
         }
 
         if (!isset($data['is_read'])) {
@@ -161,13 +161,5 @@ class NotificationModel extends BaseModel
         }
 
         return null;
-    }
-
-    private function generateUuidV4(): string
-    {
-        $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
 }

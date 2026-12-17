@@ -61,7 +61,8 @@ class LandingPageTest extends CIUnitTestCase
         $result->assertSee('FAQ');
         $result->assertSee('KONTAK &amp; ALAMAT LAYANAN');
         $result->assertSee('ANRI');
-        $result->assertSee('BSrE BSSN');
+        $this->assertStringNotContainsString('BSrE BSSN', $result->getBody());
+        $this->assertStringNotContainsString('logo_bsre.png', $result->getBody());
         $result->assertSee('Diskominfosanti');
     }
 

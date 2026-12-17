@@ -6,7 +6,7 @@ class JraModel extends BaseModel
 {
     protected $table            = 'jra';
     protected $primaryKey       = 'id_jra';
-    protected $useAutoIncrement = false;
+    protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
@@ -27,7 +27,7 @@ class JraModel extends BaseModel
     ];
 
     protected $useTimestamps = true;
-    protected $beforeInsert  = ['generateUuid'];
+    protected $beforeInsert  = [];
     protected $beforeUpdate  = [];
     
     public function getJraWithKlasifikasi($id = null, ?int $limit = null, int $offset = 0)

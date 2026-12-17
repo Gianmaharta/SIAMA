@@ -32,7 +32,7 @@ class Spt extends BaseController
     /**
      * Mengambil daftar Kepala Bidang aktif di suatu OPD (beserta nama bidangnya).
      */
-    protected function getActiveKabidListByOpd(?string $id_opd): array
+    protected function getActiveKabidListByOpd($id_opd): array
     {
         $db = \Config\Database::connect();
         $builder = $db->table('users u')
@@ -67,18 +67,18 @@ class Spt extends BaseController
     /**
      * Memeriksa apakah Kepala Bidang yang login berhak mengakses / menugaskan SPT ini.
      */
-    protected function canKabidAccessSpt(array $spt, ?string $userId, ?string $idBidang, ?string $idOpd): bool
+    protected function canKabidAccessSpt(array $spt, ?string $userId, $idBidang, $idOpd): bool
     {
-        if ($idOpd !== null && ($spt['id_opd'] ?? null) !== $idOpd) {
+        if ($idOpd !== null && (string) ($spt['id_opd'] ?? '') !== (string) $idOpd) {
             return false;
         }
 
         if (!empty($spt['id_kabid_tujuan'])) {
-            return $spt['id_kabid_tujuan'] === $userId;
+            return (string) $spt['id_kabid_tujuan'] === (string) $userId;
         }
 
         if (!empty($spt['id_bidang'])) {
-            return empty($idBidang) || $spt['id_bidang'] === $idBidang;
+            return empty($idBidang) || (string) $spt['id_bidang'] === (string) $idBidang;
         }
 
         return true;
@@ -221,7 +221,7 @@ class Spt extends BaseController
             ->getRowArray();
 
         $pimpinanOpd = $session->get('id_opd');
-        if (!$targetKabid || ($pimpinanOpd !== null && ($targetKabid['id_opd'] ?? null) !== $pimpinanOpd)) {
+        if (!$targetKabid || ($pimpinanOpd !== null && (string) ($targetKabid['id_opd'] ?? '') !== (string) $pimpinanOpd)) {
             return redirect()->back()->withInput()->with('error', 'Kepala Bidang tujuan tidak valid atau bukan berasal dari OPD Anda.');
         }
 
@@ -237,7 +237,7 @@ class Spt extends BaseController
             return redirect()->back()->withInput()->with('error', 'Tanggal selesai pelaksanaan tidak boleh lebih awal dari tanggal mulai pelaksanaan.');
         }
 
-        $id_spt = function_exists('generate_uuidv4') ? generate_uuidv4() : vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex(random_bytes(16)), 4));
+        $id_spt = generate_uuidv7();
         $now    = date('Y-m-d H:i:s');
 
         // Data Utama SPT
@@ -415,7 +415,7 @@ class Spt extends BaseController
         }
 
         // Pastikan pimpinan hanya bisa hapus SPT di OPD-nya
-        if (($spt['id_opd'] ?? null) !== $session->get('id_opd')) {
+        if ((string) ($spt['id_opd'] ?? '') !== (string) $session->get('id_opd')) {
             return redirect()->to('/spt')->with('error', 'Anda tidak berhak menghapus SPT dari OPD lain.');
         }
 
@@ -567,14 +567,14 @@ class Spt extends BaseController
         if ($nama_role === 'Kepala_Bidang') {
             $id_bidang = $session->get('id_bidang');
             $targetUser = $this->userModel->find($id_user);
-            if (!$targetUser || ($id_bidang && $targetUser['id_bidang'] !== $id_bidang)) {
+            if (!$targetUser || ($id_bidang && (string) ($targetUser['id_bidang'] ?? '') !== (string) $id_bidang)) {
                 return redirect()->back()->with('error', 'Arsiparis yang dipilih bukan berada di bidang Anda.');
             }
         }
 
         // Simpan ke spt_assignments
         $assignmentData = [
-            'id_assignment' => function_exists('generate_uuidv4') ? generate_uuidv4() : vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex(random_bytes(16)), 4)),
+            'id_assignment' => generate_uuidv7(),
             'id_spt'        => $id_spt,
             'id_user'       => $id_user,
             'assigned_by'   => $session->get('user_id'),
@@ -676,7 +676,7 @@ class Spt extends BaseController
                 if (!$this->canKabidAccessSpt($spt, $userId, $session->get('id_bidang'), $userOpd)) {
                     return redirect()->to('/spt')->with('error', 'Akses ditolak. SPT ini ditujukan kepada Kepala Bidang lain.');
                 }
-            } elseif (($spt['id_opd'] ?? null) !== $userOpd) {
+            } elseif ((string) ($spt['id_opd'] ?? '') !== (string) $userOpd) {
                 return redirect()->to('/spt')->with('error', 'Akses ditolak. Anda tidak berhak mencetak dokumen SPT OPD lain.');
             }
         }
@@ -707,7 +707,7 @@ class Spt extends BaseController
             return redirect()->to('/spt')->with('error', 'SPT tidak ditemukan.');
         }
 
-        if (($spt['id_opd'] ?? null) !== $session->get('id_opd')) {
+        if ((string) ($spt['id_opd'] ?? '') !== (string) $session->get('id_opd')) {
             return redirect()->to('/spt')->with('error', 'Anda tidak berhak memperbarui SPT dari OPD lain.');
         }
 
